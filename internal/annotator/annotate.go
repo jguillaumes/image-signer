@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"golang.org/x/image/font"
+	"golang.org/x/image/font/gofont/gobold"
 	"golang.org/x/image/font/gofont/goregular"
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/fixed"
@@ -20,6 +21,7 @@ import (
 // Metadata contains the optional values rendered in the textbox.
 // Empty values are skipped when the annotation is drawn.
 type Metadata struct {
+	Title      string
 	DateTime   string
 	Location   string
 	Instrument string
@@ -132,6 +134,10 @@ func metadataLines(metadata Metadata) []string {
 	if copyright != "" && !strings.HasPrefix(copyright, "©") {
 		copyright = "© " + copyright
 	}
+	var lines []string
+	if title := strings.TrimSpace(metadata.Title); title != "" {
+		lines = append(lines, title)
+	}
 	fields := []struct {
 		label string
 		value string
@@ -144,7 +150,6 @@ func metadataLines(metadata Metadata) []string {
 		{"Author", metadata.Author},
 		{"Copyright", copyright},
 	}
-	var lines []string
 	for _, field := range fields {
 		value := strings.TrimSpace(field.value)
 		if value != "" {
@@ -158,9 +163,23 @@ func metadataLines(metadata Metadata) []string {
 // BoxWidthPercent limits line wrapping; the resulting box only uses as much
 // space as the text needs.
 func makeOverlay(width, height int, cfg Config) (*image.NRGBA, image.Rectangle, error) {
-	content := metadataLines(cfg.Metadata)
-	if len(content) == 0 {
+	regularMetadata := cfg.Metadata
+	title := strings.TrimSpace(regularMetadata.Title)
+	regularMetadata.Title = ""
+	regularContent := metadataLines(regularMetadata)
+	if title == "" && len(regularContent) == 0 {
 		return nil, image.Rectangle{}, errors.New("enter at least one metadata field")
+	}
+	type overlayLine struct {
+		text string
+		bold bool
+	}
+	var content []overlayLine
+	if title != "" {
+		content = append(content, overlayLine{text: title, bold: true})
+	}
+	for _, line := range regularContent {
+		content = append(content, overlayLine{text: line})
 	}
 	const margin, padding = 8, 6
 	availableWidth := width - 2*margin
@@ -186,6 +205,10 @@ func makeOverlay(width, height int, cfg Config) (*image.NRGBA, image.Rectangle, 
 	if err != nil {
 		return nil, image.Rectangle{}, fmt.Errorf("parse textbox font: %w", err)
 	}
+	boldTypeface, err := opentype.Parse(gobold.TTF)
+	if err != nil {
+		return nil, image.Rectangle{}, fmt.Errorf("parse textbox bold font: %w", err)
+	}
 
 	// Try smaller faces until the wrapped textbox fits within the image bounds.
 	for size := cfg.FontSize; size >= 7; size-- {
@@ -197,31 +220,60 @@ func makeOverlay(width, height int, cfg Config) (*image.NRGBA, image.Rectangle, 
 		if err != nil {
 			return nil, image.Rectangle{}, fmt.Errorf("create textbox font: %w", err)
 		}
-
-		lines, err := wrapContent(face, content, maxWidth)
+		boldFace, err := opentype.NewFace(boldTypeface, &opentype.FaceOptions{
+			Size:    float64(size),
+			DPI:     72,
+			Hinting: font.HintingFull,
+		})
 		if err != nil {
 			face.Close()
-			return nil, image.Rectangle{}, err
+			return nil, image.Rectangle{}, fmt.Errorf("create textbox bold font: %w", err)
+		}
+
+		var lines []overlayLine
+		for _, line := range content {
+			lineFace := face
+			if line.bold {
+				lineFace = boldFace
+			}
+			wrapped, err := wrapContent(lineFace, []string{line.text}, maxWidth)
+			if err != nil {
+				face.Close()
+				boldFace.Close()
+				return nil, image.Rectangle{}, err
+			}
+			for _, text := range wrapped {
+				lines = append(lines, overlayLine{text: text, bold: line.bold})
+			}
 		}
 		metrics := face.Metrics()
 		lineHeight := metrics.Height.Ceil()
 		textHeight := len(lines) * lineHeight
 		textWidth := 0
 		for _, line := range lines {
-			textWidth = max(textWidth, font.MeasureString(face, line).Ceil())
+			lineFace := face
+			if line.bold {
+				lineFace = boldFace
+			}
+			textWidth = max(textWidth, font.MeasureString(lineFace, line.text).Ceil())
 		}
 		boxWidth := textWidth + 2*padding
 		boxHeight := textHeight + 2*padding
 		if boxWidth <= maxBoxWidth && boxHeight <= availableHeight {
 			overlay := image.NewNRGBA(image.Rect(0, 0, boxWidth, boxHeight))
-			drawer := font.Drawer{Dst: overlay, Src: image.NewUniform(fontColor), Face: face}
 			y := padding + metrics.Ascent.Ceil()
 			for _, line := range lines {
+				lineFace := face
+				if line.bold {
+					lineFace = boldFace
+				}
+				drawer := font.Drawer{Dst: overlay, Src: image.NewUniform(fontColor), Face: lineFace}
 				drawer.Dot = fixed.P(padding, y)
-				drawer.DrawString(line)
+				drawer.DrawString(line.text)
 				y += lineHeight
 			}
 			face.Close()
+			boldFace.Close()
 
 			x := margin
 			y = margin
@@ -234,6 +286,7 @@ func makeOverlay(width, height int, cfg Config) (*image.NRGBA, image.Rectangle, 
 			return overlay, image.Rect(x, y, x+boxWidth, y+boxHeight), nil
 		}
 		face.Close()
+		boldFace.Close()
 	}
 	return nil, image.Rectangle{}, errors.New("textbox does not fit in the image, even at the minimum font size")
 }
@@ -304,6 +357,11 @@ func splitLongWord(face font.Face, text string, maxWidth int) []string {
 
 // blendFitPixels paints the overlay into scalar FITS data using text luminance.
 func blendFitPixels(pixels []float64, width, height int, overlay *image.NRGBA, bounds image.Rectangle) error {
+	sliceCount := width * height
+	if width <= 0 || height <= 0 || len(pixels)%sliceCount != 0 {
+		return errors.New("FITS pixel data does not match image dimensions")
+	}
+	depth := len(pixels) / sliceCount
 	minimum, maximum := math.Inf(1), math.Inf(-1)
 	for _, value := range pixels {
 		if !math.IsNaN(value) && !math.IsInf(value, 0) {
@@ -324,15 +382,18 @@ func blendFitPixels(pixels []float64, width, height int, overlay *image.NRGBA, b
 				continue
 			}
 			fitsX := bounds.Min.X + ox
-			index := fitsY*width + fitsX
 			alpha := float64(pixel.A) / 255
 			// FITS stores scalar pixels, so colored text is represented by its luminance.
 			brightness := (0.2126*float64(pixel.R) + 0.7152*float64(pixel.G) + 0.0722*float64(pixel.B)) / 255
 			target := minimum + brightness*(maximum-minimum)
-			if math.IsNaN(pixels[index]) || math.IsInf(pixels[index], 0) {
-				pixels[index] = target
-			} else {
-				pixels[index] = pixels[index]*(1-alpha) + target*alpha
+			// The third FITS axis is an RGB channel plane, in R, G, B order.
+			for plane := 0; plane < depth; plane++ {
+				index := plane*sliceCount + fitsY*width + fitsX
+				if math.IsNaN(pixels[index]) || math.IsInf(pixels[index], 0) {
+					pixels[index] = target
+				} else {
+					pixels[index] = pixels[index]*(1-alpha) + target*alpha
+				}
 			}
 		}
 	}

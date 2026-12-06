@@ -8,10 +8,15 @@ command-line interface.
 > in the annotated copy. Keep the original file for analysis; Image Signer
 > never intentionally overwrites the input.
 
+## GUI mock-up
+
+![Image Signer desktop GUI mock-up](./assets/gui-mockup.svg)
+
 ## What the textbox contains
 
 The textbox can include:
 
+- Title (rendered in bold as the first line)
 - Date/time
 - Location
 - Instrument
@@ -19,6 +24,9 @@ The textbox can include:
 - Processing
 - Author
 - Copyright
+
+The optional **Title** is drawn without a field label as the first line of the
+textbox and uses bold type.
 
 Empty fields are omitted. The textbox can be placed in any image corner and
 its font size, font color, and maximum width can be adjusted. The GUI offers
@@ -30,17 +38,21 @@ Copyright text is prefixed with `©` unless it already starts with that symbol.
 
 When you select an input, Image Signer tries to fill these fields from its
 metadata. FITS keywords include `DATE-OBS`, observatory/site names or
-coordinates, `INSTRUME`, `EXPTIME`, and `OBSERVER`; TIFF/EXIF tags include
+coordinates, `INSTRUME`, `EXPTIME`, `NSTACK`, and `OBSERVER`. When both
+`NSTACK` and `EXPTIME` are present, exposure is shown as
+“{NSTACK} subs of {EXPTIME} seconds”. TIFF/EXIF tags include
 date/time, GPS coordinates, camera make/model, exposure, artist, and
 copyright. Processing is available for manual entry. Fields without matching
 metadata stay empty, except date/time falls back to the current time. You can
 edit any detected value.
 For CLI use, explicitly supplied options take precedence over file metadata.
-The GUI remembers your location, instrument, processing, author, copyright,
-font color, font size, textbox width, textbox position, and the last-used
-directory for its file dialogs using Qt's platform settings.
+The GUI remembers your title, location, instrument, processing, author,
+copyright, font color, font size, textbox width, textbox position, and the
+last-used directory for its file dialogs using Qt's platform settings.
 Metadata auto-filled from an image is not saved as a preference. The CLI uses
 the Medium (20%) textbox width. The desktop window has a compact fixed size.
+For FITS input, when detected date/time, instrument, or exposure differs from
+a non-empty GUI value, the GUI asks before replacing it with the FITS value.
 
 ## Requirements
 
@@ -86,6 +98,7 @@ For example:
 ```sh
 go run ./cmd/image-signer \
   -input observation.fits \
+  -title "NGC 2026" \
   -datetime "2026-12-06 11:38:00" \
   -location "Paranal Observatory" \
   -instrument "Telescope A" \
@@ -109,6 +122,7 @@ Run `go run ./cmd/image-signer -h` to see all options:
 | --- | --- | --- |
 | `-input` | — | Input FITS or TIFF path (required) |
 | `-output` | `<input>_annotated` | Output path; extension must match the input format |
+| `-title` | Empty | Title shown in bold on the first line |
 | `-datetime` | Image metadata, then current local date/time | Text for the date/time field |
 | `-location` | Image metadata, otherwise empty | Observing site or location |
 | `-instrument` | Empty | Text for the instrument field |
@@ -133,13 +147,17 @@ size, while the default selection is the larger Medium preset.
 
 ### FITS
 
-The first non-empty 2D image HDU is annotated. Pixel values are modified to
+The first non-empty 2D image HDU is annotated, including 2D image extensions
+and 2D images with singleton trailing axes. Pixel values are modified to
 render the selected font color as grayscale text; FITS image data is scalar
 and cannot retain RGB color. The textbox background is transparent. Other
 HDUs and their headers are copied; the modified HDU checksum is updated.
-Higher-dimensional images are not annotated. Metadata is read from FITS
+Higher-dimensional images with multiple non-singleton axes are not annotated. Metadata is read from FITS
 keywords, with common aliases accepted for date, location, exposure, observer,
 and telescope.
+Two-dimensional Bayer/CFA FITS images are rejected when recognized through
+common Bayer or CFA header keywords. RGB FITS cubes with R, G, B in the third
+axis are supported.
 
 The FITS HDU is read and written through CFITSIO. Keep an untouched source
 copy if the pixel values are important to your analysis.

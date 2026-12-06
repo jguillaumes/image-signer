@@ -91,9 +91,9 @@ is derived from FITS observatory/site names or coordinate keywords and from
 TIFF/EXIF GPS coordinates. Processing has no reliable cross-format standard,
 so it remains user-entered.
 
-The GUI persists manually entered location, instrument, processing, author,
-copyright, font color, font size, textbox width, textbox corner, and the
-last-used file-dialog directory through Qt's `QSettings` API. Auto-filled
+The GUI persists manually entered title, location, instrument, processing,
+author, copyright, font color, font size, textbox width, textbox corner, and
+the last-used file-dialog directory through Qt's `QSettings` API. Auto-filled
 metadata does not update these preferences. Qt chooses the per-user settings
 location for the current OS. `settings_bridge.cpp` performs string-key
 operations in C++ so each `QString` remains alive while `QSettings` uses it;
@@ -114,7 +114,8 @@ styling to the controls.
 ### FITS implementation
 
 `fits.go` is the cgo boundary to CFITSIO. It selects the first non-empty 2D
-image HDU, reads its pixel data as `double`, blends the overlay into those
+image HDU, including image extensions and 2D images with singleton trailing
+axes, reads its pixel data as `double`, blends the overlay into those
 values, copies the FITS file, replaces the selected image data, and updates
 that HDU's checksum. Pixel coordinate conversion accounts for FITS row order
 when mapping the top-down textbox raster to the FITS image.
@@ -157,7 +158,10 @@ on errors.
 
 ## Known limitations
 
-- Only the first non-empty 2D FITS image HDU is annotated.
+- Only the first non-empty 2D FITS image HDU is annotated; higher-dimensional
+  data with multiple non-singleton axes is not annotated.
+- Two-dimensional Bayer/CFA FITS images are refused when Bayer or CFA headers
+  are present; RGB cubes require R, G, B in the third axis.
 - Metadata extraction handles classic TIFF, not BigTIFF.
 - FITS annotations modify image pixels; they are not metadata-only overlays.
 - TIFF ancillary tags and original compression settings are not retained.

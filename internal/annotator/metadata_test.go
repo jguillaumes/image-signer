@@ -1,6 +1,7 @@
 package annotator
 
 import (
+	"bytes"
 	"encoding/binary"
 	"fmt"
 	"os"
@@ -33,6 +34,34 @@ func TestReadFITSMetadata(t *testing.T) {
 	}
 	if metadata.Copyright != "Copyright 2025" {
 		t.Errorf("Copyright = %q", metadata.Copyright)
+	}
+}
+
+func TestReadFITSMetadataFormatsStackExposure(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "stacked.fits")
+	writeTestFITS(t, path, 12, 10,
+		fmt.Sprintf("%-8s= %20d", "NSTACK", 9),
+	)
+
+	metadata, err := ReadMetadata(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if metadata.Exposure != "9 subs of 30 seconds" {
+		t.Errorf("Exposure = %q, want %q", metadata.Exposure, "9 subs of 30 seconds")
+	}
+}
+
+func TestReadFITSMetadataWithoutEXPTIME(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "missing-exptime.fits")
+	writeFITSWithoutEXPTIME(t, path, 12, 10)
+
+	metadata, err := ReadMetadata(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if metadata.Exposure != "" {
+		t.Errorf("Exposure = %q, want empty when EXPTIME is missing", metadata.Exposure)
 	}
 }
 
@@ -88,6 +117,37 @@ func TestReadTIFFMetadata(t *testing.T) {
 				t.Errorf("Copyright = %q", metadata.Copyright)
 			}
 		})
+	}
+}
+
+func writeFITSWithoutEXPTIME(t *testing.T, path string, width, height int) {
+	t.Helper()
+	cards := []string{
+		fmt.Sprintf("%-8s= %20s", "SIMPLE", "T"),
+		fmt.Sprintf("%-8s= %20d", "BITPIX", -64),
+		fmt.Sprintf("%-8s= %20d", "NAXIS", 2),
+		fmt.Sprintf("%-8s= %20d", "NAXIS1", width),
+		fmt.Sprintf("%-8s= %20d", "NAXIS2", height),
+		fmt.Sprintf("%-8s= %20d", "NSTACK", 9),
+		fmt.Sprintf("%-8s", "END"),
+	}
+	var data bytes.Buffer
+	for _, card := range cards {
+		data.WriteString(fmt.Sprintf("%-80s", card))
+	}
+	for data.Len()%2880 != 0 {
+		data.WriteByte(' ')
+	}
+	for range width * height {
+		if err := binary.Write(&data, binary.BigEndian, float64(1)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for data.Len()%2880 != 0 {
+		data.WriteByte(0)
+	}
+	if err := os.WriteFile(path, data.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
 	}
 }
 

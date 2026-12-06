@@ -4,8 +4,19 @@ Notable project changes are recorded here by release version.
 
 ## 1.0.0-rc.1 - 2026-12-06
 
+### Fixed
+
+- The GUI asks before replacing non-empty date/time, instrument, or exposure
+  values that differ from detected FITS metadata.
+- FITS image discovery now checks image extensions and 2D images with
+  singleton trailing axes instead of only an exact two-dimensional primary HDU.
+- RGB FITS cubes and 2D Bayer/CFA image guards added: RGB cubes use R, G, B
+  planes; recognized 2D Bayer-pattern images are refused.
+
 ### Added
 
+- Optional bold title as the first line of the annotation textbox, configurable
+  in the GUI or with the CLI `-title` option.
 - Replaced the Fyne desktop GUI with a Qt Widgets GUI connected to metadata
   detection, annotation, overwrite confirmation, and persisted settings.
 - GUI confirmation before replacing an existing output and an explicit
