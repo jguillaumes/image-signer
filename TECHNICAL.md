@@ -57,11 +57,16 @@ Launch the GUI with `go run ./cmd/image-signer` or inspect CLI options with
 `metadata.go` selects the metadata reader based on file extension. FITS values
 are read from common header keywords and aliases. `tiff_metadata.go` reads the
 classic TIFF IFD and EXIF tags directly, including rational exposure values;
-it bounds directory sizes and file offsets before reading tag values.
+it bounds directory sizes and file offsets before reading tag values. Location
+is derived from FITS observatory/site names or coordinate keywords and from
+TIFF/EXIF GPS coordinates. Processing has no reliable cross-format standard,
+so it remains user-entered.
 
-The GUI persists instrument, author, copyright, and font size through Fyne's
-`App.Preferences` API. Fyne manages the per-user storage location for the
-current OS; do not hard-code a preferences path in the application.
+The GUI persists manually entered location, instrument, processing, author,
+copyright, and font size through Fyne's `App.Preferences` API. Auto-filled
+metadata does not update these preferences. Fyne manages the per-user storage
+location for the current OS; do not hard-code a preferences path in the
+application.
 
 The GUI presets are 18, 22, 26, 30, and 34 points (Small through Huge). The
 CLI defaults to 22; the renderer accepts sizes from 7 to 48.
@@ -91,12 +96,14 @@ does not preserve metadata tags or source compression choices.
 
 ### Output safety
 
-Writers create a temporary file in the destination directory and publish it
-with a hard link. This keeps the final publication on the same filesystem
-and avoids replacing a file that appears at the destination during
-processing. Temporary files are cleaned up on errors. Keep output creation
-non-overwriting unless the UX and safety implications of a change are
-explicitly addressed.
+Writers create a temporary file in the destination directory. Without
+overwrite permission, the result is published with a hard link so a file
+created at the destination during processing is not replaced. With overwrite
+permission, the staged file replaces the destination after writing succeeds.
+The GUI obtains permission through a confirmation dialog; the CLI requires
+the explicit `-overwrite` flag. The input/output path equality check remains
+in force regardless of overwrite permission. Temporary files are cleaned up
+on errors.
 
 ## Making changes
 

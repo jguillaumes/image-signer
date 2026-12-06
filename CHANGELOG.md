@@ -7,10 +7,13 @@ tags yet.
 
 ### Added
 
+- GUI confirmation before replacing an existing output and an explicit
+  `-overwrite` CLI flag.
 - Best-effort metadata detection from FITS headers and TIFF/EXIF tags to
   prefill GUI fields and provide CLI defaults.
-- OS-managed persistence for GUI instrument, author, copyright, and font size
-  preferences.
+- Location and processing fields, FITS/EXIF location detection, and OS-managed
+  persistence for location, instrument, processing, author, copyright, and
+  font size.
 - Transparent textbox backgrounds and selectable font color in the GUI and
   CLI, defaulting to white; the GUI previews the color with a swatch.
 - Larger textbox font presets: Small now uses the former Medium size, and

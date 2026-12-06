@@ -34,7 +34,7 @@ func annotateTIFF(input, output string, cfg Config) error {
 	placement = placement.Add(bounds.Min)
 	draw.Draw(canvas, placement, overlay, image.Point{}, draw.Over)
 
-	return writeNewOutput(output, func(temporaryPath string) error {
+	return writeNewOutput(output, cfg.Overwrite, func(temporaryPath string) error {
 		result, err := os.OpenFile(temporaryPath, os.O_WRONLY|os.O_TRUNC, 0)
 		if err != nil {
 			return fmt.Errorf("create TIFF output: %w", err)
@@ -51,8 +51,8 @@ func annotateTIFF(input, output string, cfg Config) error {
 	})
 }
 
-// writeNewOutput stages output beside its destination and publishes it without replacing an existing file.
-func writeNewOutput(output string, write func(temporaryPath string) error) error {
+// writeNewOutput stages output beside its destination and replaces it only when requested.
+func writeNewOutput(output string, overwrite bool, write func(temporaryPath string) error) error {
 	directory := filepath.Dir(output)
 	temporary, err := os.CreateTemp(directory, ".image-signer-*")
 	if err != nil {
@@ -67,6 +67,12 @@ func writeNewOutput(output string, write func(temporaryPath string) error) error
 
 	if err := write(temporaryPath); err != nil {
 		return err
+	}
+	if overwrite {
+		if err := os.Rename(temporaryPath, output); err != nil {
+			return fmt.Errorf("replace output: %w", err)
+		}
+		return nil
 	}
 	if err := os.Link(temporaryPath, output); err != nil {
 		if os.IsExist(err) {

@@ -13,8 +13,10 @@ command-line interface.
 The textbox can include:
 
 - Date/time
+- Location
 - Instrument
 - Exposure
+- Processing
 - Author
 - Copyright
 
@@ -24,13 +26,17 @@ transparent, so only the text is drawn over the image. Long values wrap to fit.
 The GUI shows the selected font color as a swatch.
 
 When you select an input, Image Signer tries to fill these fields from its
-metadata. FITS keywords include `DATE-OBS`, `INSTRUME`, `EXPTIME`, and
-`OBSERVER`; TIFF/EXIF tags include date/time, camera make/model, exposure,
-artist, and copyright. Fields without matching metadata stay empty, except
-date/time falls back to the current time. You can edit any detected value.
+metadata. FITS keywords include `DATE-OBS`, observatory/site names or
+coordinates, `INSTRUME`, `EXPTIME`, and `OBSERVER`; TIFF/EXIF tags include
+date/time, GPS coordinates, camera make/model, exposure, artist, and
+copyright. Processing is available for manual entry. Fields without matching
+metadata stay empty, except date/time falls back to the current time. You can
+edit any detected value.
 For CLI use, explicitly supplied options take precedence over file metadata.
-The GUI remembers your instrument, author, copyright, and font size between
-launches using Fyne's platform-managed application preferences.
+The GUI remembers your location, instrument, processing, author, copyright,
+and font size when manually entered, using Fyne's platform-managed
+application preferences. Metadata auto-filled from an image is not saved as a
+preference.
 
 ## Requirements
 
@@ -65,7 +71,8 @@ You can also run `go run ./cmd/image-signer gui`.
 5. Select **Create annotated copy**.
 
 The app reports an error if the input cannot be read, the output path is
-invalid or already exists, or the textbox cannot fit in the image.
+invalid, or the textbox cannot fit in the image. If the output already
+exists, it asks before replacing it.
 
 ## Use the command line
 
@@ -75,8 +82,10 @@ For example:
 go run ./cmd/image-signer \
   -input observation.fits \
   -datetime "2026-12-06 11:38:00" \
+  -location "Paranal Observatory" \
   -instrument "Telescope A" \
   -exposure "30 s" \
+  -processing "Calibrated and stacked" \
   -author "A. Observer" \
   -copyright "Copyright 2026 A. Observer" \
   -corner bottom-right \
@@ -86,7 +95,8 @@ go run ./cmd/image-signer \
 
 Without `-output`, the result is written beside the input as
 `observation_annotated.fits`. The output extension must identify the same
-format as the input. Existing output files are not overwritten.
+format as the input. Existing output files are not replaced unless `-overwrite`
+is supplied. The input file itself can never be used as the output path.
 
 Run `go run ./cmd/image-signer -h` to see all options:
 
@@ -95,13 +105,20 @@ Run `go run ./cmd/image-signer -h` to see all options:
 | `-input` | — | Input FITS or TIFF path (required) |
 | `-output` | `<input>_annotated` | Output path; extension must match the input format |
 | `-datetime` | Image metadata, then current local date/time | Text for the date/time field |
+| `-location` | Image metadata, otherwise empty | Observing site or location |
 | `-instrument` | Empty | Text for the instrument field |
 | `-exposure` | Empty | Text for the exposure field |
+| `-processing` | Empty | Text describing image processing |
 | `-author` | Empty | Text for the author field |
 | `-copyright` | Empty | Text for the copyright field |
 | `-corner` | `bottom-right` | One of `top-left`, `top-right`, `bottom-left`, `bottom-right` |
 | `-font-size` | `22` | Requested font size from 7 to 48; it may be reduced to fit |
 | `-font-color` | `#FFFFFF` | Text color as a six-digit `#RRGGBB` value |
+| `-overwrite` | `false` | Replace an existing output file |
+
+In the GUI, Image Signer asks for confirmation before replacing an existing
+output. The CLI never prompts; it only replaces an existing output when
+`-overwrite` is specified.
 
 The GUI presets are **Small (18)**, **Medium (22)**, **Large (26)**,
 **Extra large (30)**, and **Huge (34)**. Small now uses the previous Medium
@@ -116,8 +133,8 @@ render the selected font color as grayscale text; FITS image data is scalar
 and cannot retain RGB color. The textbox background is transparent. Other
 HDUs and their headers are copied; the modified HDU checksum is updated.
 Higher-dimensional images are not annotated. Metadata is read from FITS
-keywords, with common aliases accepted for date, exposure, observer, and
-telescope.
+keywords, with common aliases accepted for date, location, exposure, observer,
+and telescope.
 
 The FITS HDU is read and written through CFITSIO. Keep an untouched source
 copy if the pixel values are important to your analysis.
@@ -127,7 +144,8 @@ copy if the pixel values are important to your analysis.
 The decoded raster is annotated with transparent background and selected
 font color, then saved as TIFF. Image dimensions and the visible image are
 retained, but ancillary TIFF tags and the original compression settings are
-not currently preserved. Metadata is read from classic TIFF/EXIF tags.
+not currently preserved. Metadata is read from classic TIFF/EXIF tags,
+including GPS coordinates when available.
 
 ## Troubleshooting
 
@@ -135,8 +153,8 @@ not currently preserved. Metadata is read from classic TIFF/EXIF tags.
   `pkg-config --modversion cfitsio` succeeds.
 - **Fyne build error:** install the platform-specific prerequisites in the
   Fyne setup guide.
-- **Output already exists:** choose a different output path; the tool will not
-  overwrite it.
+- **Output already exists:** confirm replacement in the GUI, or pass
+  `-overwrite` on the CLI.
 - **No FITS image found:** the file must contain a non-empty 2D image HDU.
 - **Textbox too large:** shorten the metadata values or use a larger image.
 

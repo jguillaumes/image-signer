@@ -26,13 +26,16 @@ func main() {
 	input := flags.String("input", "", "input FITS or TIFF image")
 	output := flags.String("output", "", "output path (defaults to <input>_annotated)")
 	dateTime := flags.String("datetime", "", "date and time to display (defaults to image metadata or current time)")
+	location := flags.String("location", "", "location name or coordinates")
 	instrument := flags.String("instrument", "", "instrument name")
 	exposure := flags.String("exposure", "", "exposure duration")
+	processing := flags.String("processing", "", "processing or workflow description")
 	author := flags.String("author", "", "author name")
 	copyright := flags.String("copyright", "", "copyright text")
 	corner := flags.String("corner", "bottom-right", "textbox corner: top-left, top-right, bottom-left, bottom-right")
 	fontSize := flags.Int("font-size", 22, "textbox font size (7–48)")
 	fontColorHex := flags.String("font-color", "#FFFFFF", "textbox font color in #RRGGBB format")
+	overwrite := flags.Bool("overwrite", false, "replace an existing output file")
 	flags.Usage = func() {
 		fmt.Fprintf(flags.Output(), "Usage: %s [flags]\n       %s gui\n\n", filepath.Base(os.Args[0]), filepath.Base(os.Args[0]))
 		flags.PrintDefaults()
@@ -57,8 +60,14 @@ func main() {
 	if *instrument == "" {
 		*instrument = detected.Instrument
 	}
+	if *location == "" {
+		*location = detected.Location
+	}
 	if *exposure == "" {
 		*exposure = detected.Exposure
+	}
+	if *processing == "" {
+		*processing = detected.Processing
 	}
 	if *author == "" {
 		*author = detected.Author
@@ -81,10 +90,13 @@ func main() {
 		Corner:    *corner,
 		FontSize:  *fontSize,
 		FontColor: fontColor,
+		Overwrite: *overwrite,
 		Metadata: annotator.Metadata{
 			DateTime:   *dateTime,
+			Location:   *location,
 			Instrument: *instrument,
 			Exposure:   *exposure,
+			Processing: *processing,
 			Author:     *author,
 			Copyright:  *copyright,
 		},

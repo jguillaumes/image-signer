@@ -19,8 +19,10 @@ import (
 // Metadata contains the optional values rendered in the textbox.
 type Metadata struct {
 	DateTime   string
+	Location   string
 	Instrument string
 	Exposure   string
+	Processing string
 	Author     string
 	Copyright  string
 }
@@ -32,6 +34,8 @@ type Config struct {
 	Corner    string
 	FontSize  int
 	FontColor color.Color
+	// Overwrite permits replacing Output but never allows editing Input in place.
+	Overwrite bool
 	Metadata  Metadata
 }
 
@@ -63,9 +67,9 @@ func Annotate(cfg Config) error {
 	if _, err := os.Stat(input); err != nil {
 		return fmt.Errorf("read input: %w", err)
 	}
-	if _, err := os.Lstat(output); err == nil {
+	if _, err := os.Lstat(output); err == nil && !cfg.Overwrite {
 		return fmt.Errorf("output already exists: %s", output)
-	} else if !os.IsNotExist(err) {
+	} else if err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("check output path: %w", err)
 	}
 
@@ -115,8 +119,10 @@ func metadataLines(metadata Metadata) []string {
 		value string
 	}{
 		{"Date/time", metadata.DateTime},
+		{"Location", metadata.Location},
 		{"Instrument", metadata.Instrument},
 		{"Exposure", metadata.Exposure},
+		{"Processing", metadata.Processing},
 		{"Author", metadata.Author},
 		{"Copyright", metadata.Copyright},
 	}

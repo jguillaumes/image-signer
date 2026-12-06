@@ -3,6 +3,7 @@ package gui
 import (
 	"fmt"
 	"image/color"
+	"os"
 	"path/filepath"
 	"time"
 
@@ -32,21 +33,42 @@ func Run() error {
 	dateTime := widget.NewEntry()
 	dateTime.SetText(time.Now().Format("2006-01-02 15:04:05"))
 	autoMetadata := annotator.Metadata{DateTime: dateTime.Text}
+	updatingFromMetadata := false
 	instrument := widget.NewEntry()
 	instrument.SetText(preferences.String("instrument"))
 	instrument.OnChanged = func(value string) {
-		preferences.SetString("instrument", value)
+		if !updatingFromMetadata {
+			preferences.SetString("instrument", value)
+		}
 	}
 	exposure := widget.NewEntry()
+	location := widget.NewEntry()
+	location.SetText(preferences.String("location"))
+	location.OnChanged = func(value string) {
+		if !updatingFromMetadata {
+			preferences.SetString("location", value)
+		}
+	}
+	processing := widget.NewEntry()
+	processing.SetText(preferences.String("processing"))
+	processing.OnChanged = func(value string) {
+		if !updatingFromMetadata {
+			preferences.SetString("processing", value)
+		}
+	}
 	author := widget.NewEntry()
 	author.SetText(preferences.String("author"))
 	author.OnChanged = func(value string) {
-		preferences.SetString("author", value)
+		if !updatingFromMetadata {
+			preferences.SetString("author", value)
+		}
 	}
 	copyright := widget.NewEntry()
 	copyright.SetText(preferences.String("copyright"))
 	copyright.OnChanged = func(value string) {
-		preferences.SetString("copyright", value)
+		if !updatingFromMetadata {
+			preferences.SetString("copyright", value)
+		}
 	}
 
 	corner := widget.NewSelect([]string{"bottom-right", "bottom-left", "top-right", "top-left"}, nil)
@@ -107,13 +129,17 @@ func Run() error {
 			if detected.DateTime == "" {
 				detected.DateTime = time.Now().Format("2006-01-02 15:04:05")
 			}
+			updatingFromMetadata = true
 			autoMetadata = annotator.Metadata{
 				DateTime:   updateAutoValue(dateTime, autoMetadata.DateTime, detected.DateTime),
+				Location:   updateAutoValue(location, autoMetadata.Location, detected.Location),
 				Instrument: updateAutoValue(instrument, autoMetadata.Instrument, detected.Instrument),
 				Exposure:   updateAutoValue(exposure, autoMetadata.Exposure, detected.Exposure),
+				Processing: updateAutoValue(processing, autoMetadata.Processing, detected.Processing),
 				Author:     updateAutoValue(author, autoMetadata.Author, detected.Author),
 				Copyright:  updateAutoValue(copyright, autoMetadata.Copyright, detected.Copyright),
 			}
+			updatingFromMetadata = false
 			if output.Text == "" || output.Text == autoOutput {
 				autoOutput = annotator.DefaultOutputPath(path)
 				output.SetText(autoOutput)
@@ -139,15 +165,11 @@ func Run() error {
 	})
 
 	status := widget.NewLabel("Original image files are never modified.")
-	create := widget.NewButton("Create annotated copy", func() {
+	createAnnotatedCopy := func(overwrite bool) {
 		size, err := selectedFontSize(fontSize.Selected)
 		if err != nil {
 			dialog.ShowError(err, window)
 			return
-		}
-		if output.Text == "" && input.Text != "" {
-			autoOutput = annotator.DefaultOutputPath(input.Text)
-			output.SetText(autoOutput)
 		}
 		err = annotator.Annotate(annotator.Config{
 			Input:     input.Text,
@@ -155,10 +177,13 @@ func Run() error {
 			Corner:    corner.Selected,
 			FontSize:  size,
 			FontColor: fontColor,
+			Overwrite: overwrite,
 			Metadata: annotator.Metadata{
 				DateTime:   dateTime.Text,
+				Location:   location.Text,
 				Instrument: instrument.Text,
 				Exposure:   exposure.Text,
+				Processing: processing.Text,
 				Author:     author.Text,
 				Copyright:  copyright.Text,
 			},
@@ -169,12 +194,43 @@ func Run() error {
 			return
 		}
 		status.SetText("Created " + output.Text)
+	}
+	create := widget.NewButton("Create annotated copy", func() {
+		if output.Text == "" && input.Text != "" {
+			autoOutput = annotator.DefaultOutputPath(input.Text)
+			output.SetText(autoOutput)
+		}
+		info, err := os.Lstat(output.Text)
+		if err == nil {
+			if info.IsDir() {
+				dialog.ShowError(fmt.Errorf("output path is a directory: %s", output.Text), window)
+				return
+			}
+			dialog.ShowConfirm(
+				"Overwrite existing file?",
+				fmt.Sprintf("%s already exists. Replace it?", output.Text),
+				func(confirmed bool) {
+					if confirmed {
+						createAnnotatedCopy(true)
+					}
+				},
+				window,
+			)
+			return
+		}
+		if !os.IsNotExist(err) {
+			dialog.ShowError(fmt.Errorf("check output path: %w", err), window)
+			return
+		}
+		createAnnotatedCopy(false)
 	})
 
 	form := widget.NewForm(
 		widget.NewFormItem("Date/time", dateTime),
+		widget.NewFormItem("Location", location),
 		widget.NewFormItem("Instrument", instrument),
 		widget.NewFormItem("Exposure", exposure),
+		widget.NewFormItem("Processing", processing),
 		widget.NewFormItem("Author", author),
 		widget.NewFormItem("Copyright", copyright),
 		widget.NewFormItem("Textbox corner", corner),

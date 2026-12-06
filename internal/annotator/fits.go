@@ -104,9 +104,20 @@ static void image_signer_read_exposure_key(fitsfile *file, const char *key, char
 		fits_clear_errmsg();
 }
 
+static void image_signer_read_double_key(fitsfile *file, const char *key, double *value, int *found) {
+	if (*found)
+		return;
+	int status = 0;
+	if (fits_read_key(file, TDOUBLE, key, value, NULL, &status) == 0)
+		*found = 1;
+	else
+		fits_clear_errmsg();
+}
+
 static int image_signer_read_metadata(
 	const char *path,
 	char *date_time, size_t date_time_size,
+	char *location, size_t location_size,
 	char *instrument, size_t instrument_size,
 	char *exposure, size_t exposure_size,
 	char *author, size_t author_size,
@@ -131,6 +142,11 @@ static int image_signer_read_metadata(
 	char observer[FLEN_VALUE] = {0};
 	char author_name[FLEN_VALUE] = {0};
 	char copyright_text[FLEN_VALUE] = {0};
+	char location_name[FLEN_VALUE] = {0};
+	double latitude = 0;
+	double longitude = 0;
+	int has_latitude = 0;
+	int has_longitude = 0;
 	for (int hdu = 1; status == 0 && hdu <= hdu_count; hdu++) {
 		int hdu_type = 0;
 		fits_movabs_hdu(file, hdu, &hdu_type, &status);
@@ -145,10 +161,28 @@ static int image_signer_read_metadata(
 		image_signer_read_string_key(file, "OBSERVER", observer, sizeof(observer));
 		image_signer_read_string_key(file, "AUTHOR", author_name, sizeof(author_name));
 		image_signer_read_string_key(file, "COPYRIGHT", copyright_text, sizeof(copyright_text));
+		image_signer_read_string_key(file, "OBSERVAT", location_name, sizeof(location_name));
+		image_signer_read_string_key(file, "OBSERVATORY", location_name, sizeof(location_name));
+		image_signer_read_string_key(file, "SITENAME", location_name, sizeof(location_name));
+		image_signer_read_string_key(file, "LOCATION", location_name, sizeof(location_name));
+		image_signer_read_double_key(file, "SITELAT", &latitude, &has_latitude);
+		image_signer_read_double_key(file, "LATITUDE", &latitude, &has_latitude);
+		image_signer_read_double_key(file, "OBSGEO-B", &latitude, &has_latitude);
+		image_signer_read_double_key(file, "SITELONG", &longitude, &has_longitude);
+		image_signer_read_double_key(file, "LONGITUD", &longitude, &has_longitude);
+		image_signer_read_double_key(file, "OBSGEO-L", &longitude, &has_longitude);
 	}
 	image_signer_close(file, &status);
 	if (status == 0) {
 		snprintf(date_time, date_time_size, "%s", date_obs[0] != '\0' ? date_obs : date);
+		if (location_name[0] != '\0')
+			snprintf(location, location_size, "%s", location_name);
+		else if (has_latitude && has_longitude)
+			snprintf(location, location_size, "%.6g deg lat, %.6g deg lon", latitude, longitude);
+		else if (has_latitude)
+			snprintf(location, location_size, "%.6g deg lat", latitude);
+		else if (has_longitude)
+			snprintf(location, location_size, "%.6g deg lon", longitude);
 		snprintf(instrument, instrument_size, "%s", instrument_name[0] != '\0' ? instrument_name : telescope);
 		snprintf(exposure, exposure_size, "%s", exposure_time[0] != '\0' ? exposure_time : exposure_fallback);
 		snprintf(author, author_size, "%s", observer[0] != '\0' ? observer : author_name);
@@ -231,7 +265,7 @@ func annotateFITS(input, output string, cfg Config) error {
 		return err
 	}
 
-	return writeNewOutput(output, func(temporaryPath string) error {
+	return writeNewOutput(output, cfg.Overwrite, func(temporaryPath string) error {
 		cInput := C.CString(input)
 		defer C.free(unsafe.Pointer(cInput))
 		cOutput := C.CString(temporaryPath)
@@ -256,6 +290,7 @@ func readFITSMeta(path string) (Metadata, error) {
 	cPath := C.CString(path)
 	defer C.free(unsafe.Pointer(cPath))
 	dateTime := make([]C.char, 256)
+	location := make([]C.char, 256)
 	instrument := make([]C.char, 256)
 	exposure := make([]C.char, 256)
 	author := make([]C.char, 256)
@@ -264,6 +299,7 @@ func readFITSMeta(path string) (Metadata, error) {
 	if status := C.image_signer_read_metadata(
 		cPath,
 		&dateTime[0], C.size_t(len(dateTime)),
+		&location[0], C.size_t(len(location)),
 		&instrument[0], C.size_t(len(instrument)),
 		&exposure[0], C.size_t(len(exposure)),
 		&author[0], C.size_t(len(author)),
@@ -274,6 +310,7 @@ func readFITSMeta(path string) (Metadata, error) {
 	}
 	return Metadata{
 		DateTime:   strings.TrimSpace(C.GoString(&dateTime[0])),
+		Location:   strings.TrimSpace(C.GoString(&location[0])),
 		Instrument: strings.TrimSpace(C.GoString(&instrument[0])),
 		Exposure:   strings.TrimSpace(C.GoString(&exposure[0])),
 		Author:     strings.TrimSpace(C.GoString(&author[0])),

@@ -79,6 +79,16 @@ func TestMakeOverlayPlacesTextboxInSelectedCorner(t *testing.T) {
 	}
 }
 
+func TestMetadataLinesIncludesLocationAndProcessing(t *testing.T) {
+	lines := metadataLines(Metadata{
+		Location:   "Observatory",
+		Processing: "Calibrated",
+	})
+	if len(lines) != 2 || lines[0] != "Location: Observatory" || lines[1] != "Processing: Calibrated" {
+		t.Fatalf("metadata lines = %#v", lines)
+	}
+}
+
 func TestAnnotateTIFFCreatesSameFormatCopy(t *testing.T) {
 	directory := t.TempDir()
 	input := filepath.Join(directory, "source.tif")
@@ -101,10 +111,11 @@ func TestAnnotateTIFFCreatesSameFormatCopy(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	err = Annotate(Config{
+	cfg := Config{
 		Input: input, Output: output, Corner: "bottom-right", FontSize: 11,
 		Metadata: Metadata{Author: "A. Observer", Instrument: "Test Cam"},
-	})
+	}
+	err = Annotate(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,6 +155,34 @@ func TestAnnotateTIFFCreatesSameFormatCopy(t *testing.T) {
 	}
 	if !foundChangedPixel {
 		t.Fatal("expected annotation pixels to differ from the input")
+	}
+
+	beforeOverwrite, err := os.ReadFile(output)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.Metadata.Author = "Replacement author"
+	if err := Annotate(cfg); err == nil || !strings.Contains(err.Error(), "output already exists") {
+		t.Fatalf("expected existing output to be rejected by default, got %v", err)
+	}
+	afterRejectedOverwrite, err := os.ReadFile(output)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(beforeOverwrite, afterRejectedOverwrite) {
+		t.Fatal("output changed without overwrite permission")
+	}
+
+	cfg.Overwrite = true
+	if err := Annotate(cfg); err != nil {
+		t.Fatalf("annotate with overwrite enabled: %v", err)
+	}
+	afterOverwrite, err := os.ReadFile(output)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Equal(beforeOverwrite, afterOverwrite) {
+		t.Fatal("expected overwrite to replace the existing output")
 	}
 }
 
@@ -220,14 +259,14 @@ func TestAnnotateRejectsOverwriteAndFormatMismatch(t *testing.T) {
 		t.Fatalf("expected format mismatch error, got %v", err)
 	}
 	if err := Annotate(Config{
-		Input: input, Output: input, Corner: "bottom-right", FontSize: 11,
+		Input: input, Output: input, Corner: "bottom-right", FontSize: 11, Overwrite: true,
 		Metadata: Metadata{Author: "A"},
 	}); err == nil || !strings.Contains(err.Error(), "different") {
 		t.Fatalf("expected same-path error, got %v", err)
 	}
 }
 
-func writeTestFITS(t *testing.T, path string, width, height int) {
+func writeTestFITS(t *testing.T, path string, width, height int, extraHeaderCards ...string) {
 	t.Helper()
 	cards := []string{
 		fmt.Sprintf("%-8s= %20s", "SIMPLE", "T"),
@@ -242,6 +281,8 @@ func writeTestFITS(t *testing.T, path string, width, height int) {
 		fmt.Sprintf("%-8s= '%s'", "COPYRIGHT", "Copyright 2025"),
 		fmt.Sprintf("%-8s", "END"),
 	}
+	cards = append(cards[:len(cards)-1], extraHeaderCards...)
+	cards = append(cards, fmt.Sprintf("%-8s", "END"))
 	var data bytes.Buffer
 	for _, card := range cards {
 		data.WriteString(fmt.Sprintf("%-80s", card))

@@ -17,8 +17,13 @@ const (
 	tiffTagArtist           = 315
 	tiffTagCopyright        = 33432
 	tiffTagExifIFD          = 34665
+	tiffTagGPSIFD           = 34853
 	exifTagExposureTime     = 33434
 	exifTagDateTimeOriginal = 36867
+	gpsTagLatitudeRef       = 1
+	gpsTagLatitude          = 2
+	gpsTagLongitudeRef      = 3
+	gpsTagLongitude         = 4
 	maxTIFFMetadataEntries  = 4096
 	maxTIFFMetadataBytes    = 1 << 20
 )
@@ -104,6 +109,13 @@ func readTIFFMetadata(path string) (Metadata, error) {
 		if seconds, ok := reader.rationalValue(exifIFD[exifTagExposureTime]); ok && seconds >= 0 && !math.IsInf(seconds, 0) && !math.IsNaN(seconds) {
 			metadata.Exposure = strconv.FormatFloat(seconds, 'g', -1, 64) + " s"
 		}
+	}
+	if gpsOffset, ok := reader.unsignedValue(mainIFD[tiffTagGPSIFD]); ok && gpsOffset != 0 {
+		gpsIFD, err := reader.readIFD(uint64(gpsOffset))
+		if err != nil {
+			return Metadata{}, fmt.Errorf("read TIFF GPS directory: %w", err)
+		}
+		metadata.Location = reader.gpsLocation(gpsIFD)
 	}
 	return metadata, nil
 }
@@ -210,6 +222,53 @@ func (reader *tiffMetadataReader) rationalValue(entry tiffEntry) (float64, bool)
 	return float64(numerator) / float64(denominator), true
 }
 
+func (reader *tiffMetadataReader) rationalValues(entry tiffEntry) ([]float64, bool) {
+	if entry.typeID != 5 || entry.count != 3 {
+		return nil, false
+	}
+	value, ok := reader.valueBytes(entry)
+	if !ok || len(value) != 24 {
+		return nil, false
+	}
+	values := make([]float64, 3)
+	for index := range values {
+		offset := index * 8
+		numerator := reader.byteOrder.Uint32(value[offset : offset+4])
+		denominator := reader.byteOrder.Uint32(value[offset+4 : offset+8])
+		if denominator == 0 {
+			return nil, false
+		}
+		values[index] = float64(numerator) / float64(denominator)
+	}
+	return values, true
+}
+
+func (reader *tiffMetadataReader) gpsLocation(entries map[uint16]tiffEntry) string {
+	latitudeRef := strings.ToUpper(reader.stringValue(entries[gpsTagLatitudeRef]))
+	longitudeRef := strings.ToUpper(reader.stringValue(entries[gpsTagLongitudeRef]))
+	if (latitudeRef != "N" && latitudeRef != "S") || (longitudeRef != "E" && longitudeRef != "W") {
+		return ""
+	}
+	latitudeParts, latitudeOK := reader.rationalValues(entries[gpsTagLatitude])
+	longitudeParts, longitudeOK := reader.rationalValues(entries[gpsTagLongitude])
+	if !latitudeOK || !longitudeOK {
+		return ""
+	}
+	latitude := latitudeParts[0] + latitudeParts[1]/60 + latitudeParts[2]/3600
+	longitude := longitudeParts[0] + longitudeParts[1]/60 + longitudeParts[2]/3600
+	if latitudeParts[0] > 90 || latitudeParts[1] >= 60 || latitudeParts[2] >= 60 ||
+		longitudeParts[0] > 180 || longitudeParts[1] >= 60 || longitudeParts[2] >= 60 {
+		return ""
+	}
+	if latitudeRef == "S" {
+		latitude = -latitude
+	}
+	if longitudeRef == "W" {
+		longitude = -longitude
+	}
+	return fmt.Sprintf("%s %.6f, %s %.6f", latitudeRef, math.Abs(latitude), longitudeRef, math.Abs(longitude))
+}
+
 func tiffTypeSize(typeID uint16) uint64 {
 	switch typeID {
 	case 1, 2, 6, 7:
@@ -228,7 +287,8 @@ func tiffTypeSize(typeID uint16) uint64 {
 func isMetadataTag(tag uint16) bool {
 	switch tag {
 	case tiffTagMake, tiffTagModel, tiffTagDateTime, tiffTagArtist, tiffTagCopyright,
-		tiffTagExifIFD, exifTagExposureTime, exifTagDateTimeOriginal:
+		tiffTagExifIFD, tiffTagGPSIFD, exifTagExposureTime, exifTagDateTimeOriginal,
+		gpsTagLatitudeRef, gpsTagLatitude, gpsTagLongitudeRef, gpsTagLongitude:
 		return true
 	default:
 		return false

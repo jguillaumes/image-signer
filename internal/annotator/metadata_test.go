@@ -2,6 +2,7 @@ package annotator
 
 import (
 	"encoding/binary"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -9,7 +10,7 @@ import (
 
 func TestReadFITSMetadata(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "source.fits")
-	writeTestFITS(t, path, 12, 10)
+	writeTestFITS(t, path, 12, 10, fmt.Sprintf("%-8s= '%s'", "LOCATION", "Observatory Test"))
 
 	metadata, err := ReadMetadata(path)
 	if err != nil {
@@ -17,6 +18,9 @@ func TestReadFITSMetadata(t *testing.T) {
 	}
 	if metadata.DateTime != "2025-01-02T03:04:05" {
 		t.Errorf("DateTime = %q", metadata.DateTime)
+	}
+	if metadata.Location != "Observatory Test" {
+		t.Errorf("Location = %q", metadata.Location)
 	}
 	if metadata.Instrument != "Test Camera" {
 		t.Errorf("Instrument = %q", metadata.Instrument)
@@ -29,6 +33,22 @@ func TestReadFITSMetadata(t *testing.T) {
 	}
 	if metadata.Copyright != "Copyright 2025" {
 		t.Errorf("Copyright = %q", metadata.Copyright)
+	}
+}
+
+func TestReadFITSMetadataUsesCoordinatesWhenPlaceNameIsMissing(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "coordinates.fits")
+	writeTestFITS(t, path, 12, 10,
+		fmt.Sprintf("%-8s= %20s", "SITELAT", "34.5"),
+		fmt.Sprintf("%-8s= %20s", "SITELONG", "-117.2"),
+	)
+
+	metadata, err := ReadMetadata(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if metadata.Location != "34.5 deg lat, -117.2 deg lon" {
+		t.Errorf("Location = %q", metadata.Location)
 	}
 }
 
@@ -51,6 +71,9 @@ func TestReadTIFFMetadata(t *testing.T) {
 			}
 			if metadata.DateTime != "2024:02:03 04:05:06" {
 				t.Errorf("DateTime = %q", metadata.DateTime)
+			}
+			if metadata.Location != "N 19.500000, W 155.250000" {
+				t.Errorf("Location = %q", metadata.Location)
 			}
 			if metadata.Instrument != "Optics Co Camera X" {
 				t.Errorf("Instrument = %q", metadata.Instrument)
@@ -82,7 +105,7 @@ func writeTIFFMetadataFixture(t *testing.T, path string, order binary.ByteOrder,
 	}
 
 	const mainIFDOffset = 8
-	mainIFDEnd := mainIFDOffset + 2 + 12*(len(mainStrings)+1) + 4
+	mainIFDEnd := mainIFDOffset + 2 + 12*(len(mainStrings)+2) + 4
 	mainPayloadOffset := mainIFDEnd
 	payloadOffsets := make([]int, len(mainStrings))
 	payloadSize := 0
@@ -96,7 +119,10 @@ func writeTIFFMetadataFixture(t *testing.T, path string, order binary.ByteOrder,
 	originalDate := append([]byte("2024:02:03 04:05:06"), 0)
 	dateOffset := exifIFDEnd
 	exposureOffset := dateOffset + len(originalDate)
-	data := make([]byte, exposureOffset+8)
+	gpsIFDOffset := exposureOffset + 8
+	gpsIFDEnd := gpsIFDOffset + 2 + 4*12 + 4
+	gpsValuesOffset := gpsIFDEnd
+	data := make([]byte, gpsValuesOffset+6*8)
 	copy(data[:2], marker)
 	order.PutUint16(data[2:4], 42)
 	order.PutUint32(data[4:8], mainIFDOffset)
@@ -107,7 +133,7 @@ func writeTIFFMetadataFixture(t *testing.T, path string, order binary.ByteOrder,
 		order.PutUint32(data[offset+4:offset+8], count)
 		order.PutUint32(data[offset+8:offset+12], value)
 	}
-	order.PutUint16(data[mainIFDOffset:mainIFDOffset+2], uint16(len(mainStrings)+1))
+	order.PutUint16(data[mainIFDOffset:mainIFDOffset+2], uint16(len(mainStrings)+2))
 	for index, entry := range mainStrings {
 		entryOffset := mainIFDOffset + 2 + index*12
 		value := append([]byte(entry.value), 0)
@@ -116,6 +142,8 @@ func writeTIFFMetadataFixture(t *testing.T, path string, order binary.ByteOrder,
 	}
 	exifPointerOffset := mainIFDOffset + 2 + len(mainStrings)*12
 	writeEntry(exifPointerOffset, tiffTagExifIFD, 4, 1, uint32(exifIFDOffset))
+	gpsPointerOffset := exifPointerOffset + 12
+	writeEntry(gpsPointerOffset, tiffTagGPSIFD, 4, 1, uint32(gpsIFDOffset))
 
 	order.PutUint16(data[exifIFDOffset:exifIFDOffset+2], 2)
 	writeEntry(exifIFDOffset+2, exifTagDateTimeOriginal, 2, uint32(len(originalDate)), uint32(dateOffset))
@@ -123,6 +151,18 @@ func writeTIFFMetadataFixture(t *testing.T, path string, order binary.ByteOrder,
 	copy(data[dateOffset:], originalDate)
 	order.PutUint32(data[exposureOffset:exposureOffset+4], 1)
 	order.PutUint32(data[exposureOffset+4:exposureOffset+8], 30)
+
+	order.PutUint16(data[gpsIFDOffset:gpsIFDOffset+2], 4)
+	writeEntry(gpsIFDOffset+2, gpsTagLatitudeRef, 2, 2, 0)
+	copy(data[gpsIFDOffset+10:gpsIFDOffset+12], []byte{'N', 0})
+	writeEntry(gpsIFDOffset+14, gpsTagLatitude, 5, 3, uint32(gpsValuesOffset))
+	writeEntry(gpsIFDOffset+26, gpsTagLongitudeRef, 2, 2, 0)
+	copy(data[gpsIFDOffset+34:gpsIFDOffset+36], []byte{'W', 0})
+	writeEntry(gpsIFDOffset+38, gpsTagLongitude, 5, 3, uint32(gpsValuesOffset+24))
+	for index, coordinate := range []uint32{19, 30, 0, 155, 15, 0} {
+		order.PutUint32(data[gpsValuesOffset+index*8:gpsValuesOffset+index*8+4], coordinate)
+		order.PutUint32(data[gpsValuesOffset+index*8+4:gpsValuesOffset+index*8+8], 1)
+	}
 
 	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatal(err)
