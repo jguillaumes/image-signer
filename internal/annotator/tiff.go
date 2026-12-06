@@ -1,0 +1,78 @@
+package annotator
+
+import (
+	"fmt"
+	"image"
+	"image/draw"
+	"os"
+	"path/filepath"
+
+	"golang.org/x/image/tiff"
+)
+
+func annotateTIFF(input, output string, cfg Config) error {
+	file, err := os.Open(input)
+	if err != nil {
+		return fmt.Errorf("open TIFF: %w", err)
+	}
+	source, _, decodeErr := image.Decode(file)
+	closeErr := file.Close()
+	if decodeErr != nil {
+		return fmt.Errorf("decode TIFF: %w", decodeErr)
+	}
+	if closeErr != nil {
+		return fmt.Errorf("close TIFF: %w", closeErr)
+	}
+
+	bounds := source.Bounds()
+	overlay, placement, err := makeOverlay(bounds.Dx(), bounds.Dy(), cfg)
+	if err != nil {
+		return err
+	}
+	canvas := image.NewNRGBA(bounds)
+	draw.Draw(canvas, bounds, source, bounds.Min, draw.Src)
+	placement = placement.Add(bounds.Min)
+	draw.Draw(canvas, placement, overlay, image.Point{}, draw.Over)
+
+	return writeNewOutput(output, func(temporaryPath string) error {
+		result, err := os.OpenFile(temporaryPath, os.O_WRONLY|os.O_TRUNC, 0)
+		if err != nil {
+			return fmt.Errorf("create TIFF output: %w", err)
+		}
+		encodeErr := tiff.Encode(result, canvas, &tiff.Options{Compression: tiff.Deflate})
+		closeErr := result.Close()
+		if encodeErr != nil {
+			return fmt.Errorf("encode TIFF: %w", encodeErr)
+		}
+		if closeErr != nil {
+			return fmt.Errorf("close TIFF output: %w", closeErr)
+		}
+		return nil
+	})
+}
+
+// writeNewOutput stages output beside its destination and publishes it without replacing an existing file.
+func writeNewOutput(output string, write func(temporaryPath string) error) error {
+	directory := filepath.Dir(output)
+	temporary, err := os.CreateTemp(directory, ".image-signer-*")
+	if err != nil {
+		return fmt.Errorf("create temporary output: %w", err)
+	}
+	temporaryPath := temporary.Name()
+	if err := temporary.Close(); err != nil {
+		_ = os.Remove(temporaryPath)
+		return fmt.Errorf("close temporary output: %w", err)
+	}
+	defer os.Remove(temporaryPath)
+
+	if err := write(temporaryPath); err != nil {
+		return err
+	}
+	if err := os.Link(temporaryPath, output); err != nil {
+		if os.IsExist(err) {
+			return fmt.Errorf("output already exists: %s", output)
+		}
+		return fmt.Errorf("publish output: %w", err)
+	}
+	return nil
+}

@@ -1,0 +1,14 @@
+# Go build and test outputs
+/build/
+/dist/
+*.exe
+*.test
+*.out
+*.prof
+coverage*
+
+# macOS
+.DS_Store
+
+# Local editor settings
+.idea/

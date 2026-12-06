@@ -1,0 +1,297 @@
+package annotator
+
+import (
+	"errors"
+	"fmt"
+	"image"
+	"image/color"
+	"image/draw"
+	"math"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"golang.org/x/image/font"
+	"golang.org/x/image/font/gofont/goregular"
+	"golang.org/x/image/font/opentype"
+	"golang.org/x/image/math/fixed"
+)
+
+// Metadata contains the optional values rendered in the textbox.
+type Metadata struct {
+	DateTime   string
+	Instrument string
+	Exposure   string
+	Author     string
+	Copyright  string
+}
+
+// Config describes one annotation operation.
+type Config struct {
+	Input    string
+	Output   string
+	Corner   string
+	FontSize int
+	Metadata Metadata
+}
+
+// Annotate adds the configured metadata textbox and writes a new image file.
+func Annotate(cfg Config) error {
+	if cfg.Input == "" || cfg.Output == "" {
+		return errors.New("both input and output paths are required")
+	}
+	if cfg.FontSize < 7 || cfg.FontSize > 24 {
+		return errors.New("font size must be between 7 and 24")
+	}
+	switch cfg.Corner {
+	case "top-left", "top-right", "bottom-left", "bottom-right":
+	default:
+		return fmt.Errorf("unsupported corner %q", cfg.Corner)
+	}
+
+	input, err := filepath.Abs(cfg.Input)
+	if err != nil {
+		return fmt.Errorf("resolve input path: %w", err)
+	}
+	output, err := filepath.Abs(cfg.Output)
+	if err != nil {
+		return fmt.Errorf("resolve output path: %w", err)
+	}
+	if input == output {
+		return errors.New("input and output paths must be different")
+	}
+	if _, err := os.Stat(input); err != nil {
+		return fmt.Errorf("read input: %w", err)
+	}
+	if _, err := os.Lstat(output); err == nil {
+		return fmt.Errorf("output already exists: %s", output)
+	} else if !os.IsNotExist(err) {
+		return fmt.Errorf("check output path: %w", err)
+	}
+
+	inputFormat, err := imageFormat(input)
+	if err != nil {
+		return err
+	}
+	outputFormat, err := imageFormat(output)
+	if err != nil {
+		return fmt.Errorf("output path: %w", err)
+	}
+	if inputFormat != outputFormat {
+		return errors.New("output must use the same image format as the input")
+	}
+
+	switch inputFormat {
+	case "tiff":
+		return annotateTIFF(input, output, cfg)
+	case "fits":
+		return annotateFITS(input, output, cfg)
+	default:
+		return fmt.Errorf("unsupported image format %q", inputFormat)
+	}
+}
+
+// DefaultOutputPath returns the input path with "_annotated" added to its basename.
+func DefaultOutputPath(input string) string {
+	ext := filepath.Ext(input)
+	base := strings.TrimSuffix(input, ext)
+	return base + "_annotated" + ext
+}
+
+func imageFormat(path string) (string, error) {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".tif", ".tiff":
+		return "tiff", nil
+	case ".fits", ".fit", ".fts":
+		return "fits", nil
+	default:
+		return "", fmt.Errorf("unsupported image extension %q (expected TIFF or FITS)", filepath.Ext(path))
+	}
+}
+
+func metadataLines(metadata Metadata) []string {
+	fields := []struct {
+		label string
+		value string
+	}{
+		{"Date/time", metadata.DateTime},
+		{"Instrument", metadata.Instrument},
+		{"Exposure", metadata.Exposure},
+		{"Author", metadata.Author},
+		{"Copyright", metadata.Copyright},
+	}
+	var lines []string
+	for _, field := range fields {
+		value := strings.TrimSpace(field.value)
+		if value != "" {
+			lines = append(lines, field.label+": "+value)
+		}
+	}
+	return lines
+}
+
+func makeOverlay(width, height int, cfg Config) (*image.NRGBA, image.Rectangle, error) {
+	content := metadataLines(cfg.Metadata)
+	if len(content) == 0 {
+		return nil, image.Rectangle{}, errors.New("enter at least one metadata field")
+	}
+	const margin, padding = 8, 6
+	availableWidth := width - 2*margin - 2*padding
+	availableHeight := height - 2*margin
+	if availableWidth <= 0 || availableHeight <= 0 {
+		return nil, image.Rectangle{}, errors.New("image is too small for a textbox")
+	}
+	maxWidth := min(availableWidth, max(120, min(480, width/3)))
+	typeface, err := opentype.Parse(goregular.TTF)
+	if err != nil {
+		return nil, image.Rectangle{}, fmt.Errorf("parse textbox font: %w", err)
+	}
+
+	// Try smaller faces until the wrapped textbox fits within the image bounds.
+	for size := cfg.FontSize; size >= 7; size-- {
+		face, err := opentype.NewFace(typeface, &opentype.FaceOptions{
+			Size:    float64(size),
+			DPI:     72,
+			Hinting: font.HintingFull,
+		})
+		if err != nil {
+			return nil, image.Rectangle{}, fmt.Errorf("create textbox font: %w", err)
+		}
+
+		lines, err := wrapContent(face, content, maxWidth)
+		if err != nil {
+			face.Close()
+			return nil, image.Rectangle{}, err
+		}
+		metrics := face.Metrics()
+		lineHeight := metrics.Height.Ceil()
+		textHeight := len(lines) * lineHeight
+		textWidth := 0
+		for _, line := range lines {
+			textWidth = max(textWidth, font.MeasureString(face, line).Ceil())
+		}
+		boxWidth := textWidth + 2*padding
+		boxHeight := textHeight + 2*padding
+		if boxWidth <= availableWidth && boxHeight <= availableHeight {
+			overlay := image.NewNRGBA(image.Rect(0, 0, boxWidth, boxHeight))
+			draw.Draw(overlay, overlay.Bounds(), &image.Uniform{C: color.NRGBA{R: 0, G: 0, B: 0, A: 190}}, image.Point{}, draw.Src)
+			drawer := font.Drawer{Dst: overlay, Src: image.White, Face: face}
+			y := padding + metrics.Ascent.Ceil()
+			for _, line := range lines {
+				drawer.Dot = fixed.P(padding, y)
+				drawer.DrawString(line)
+				y += lineHeight
+			}
+			face.Close()
+
+			x := margin
+			y = margin
+			if strings.HasSuffix(cfg.Corner, "right") {
+				x = width - margin - boxWidth
+			}
+			if strings.HasPrefix(cfg.Corner, "bottom") {
+				y = height - margin - boxHeight
+			}
+			return overlay, image.Rect(x, y, x+boxWidth, y+boxHeight), nil
+		}
+		face.Close()
+	}
+	return nil, image.Rectangle{}, errors.New("textbox does not fit in the image, even at the minimum font size")
+}
+
+func wrapContent(face font.Face, content []string, maxWidth int) ([]string, error) {
+	var result []string
+	// Wrap each metadata field independently so field boundaries remain visible.
+	for _, text := range content {
+		words := strings.Fields(text)
+		if len(words) == 0 {
+			continue
+		}
+		line := words[0]
+		if font.MeasureString(face, line).Ceil() > maxWidth {
+			parts := splitLongWord(face, line, maxWidth)
+			result = append(result, parts...)
+			line = ""
+		}
+		for _, word := range words[1:] {
+			candidate := word
+			if line != "" {
+				candidate = line + " " + word
+			}
+			if font.MeasureString(face, candidate).Ceil() <= maxWidth {
+				line = candidate
+				continue
+			}
+			if line != "" {
+				result = append(result, line)
+			}
+			if font.MeasureString(face, word).Ceil() > maxWidth {
+				parts := splitLongWord(face, word, maxWidth)
+				result = append(result, parts[:len(parts)-1]...)
+				line = parts[len(parts)-1]
+			} else {
+				line = word
+			}
+		}
+		if line != "" {
+			result = append(result, line)
+		}
+	}
+	if len(result) == 0 {
+		return nil, errors.New("enter at least one metadata field")
+	}
+	return result, nil
+}
+
+func splitLongWord(face font.Face, text string, maxWidth int) []string {
+	var parts []string
+	var current string
+	for _, r := range text {
+		candidate := current + string(r)
+		if current != "" && font.MeasureString(face, candidate).Ceil() > maxWidth {
+			parts = append(parts, current)
+			current = string(r)
+		} else {
+			current = candidate
+		}
+	}
+	if current != "" {
+		parts = append(parts, current)
+	}
+	return parts
+}
+
+func blendFitPixels(pixels []float64, width, height int, overlay *image.NRGBA, bounds image.Rectangle) error {
+	minimum, maximum := math.Inf(1), math.Inf(-1)
+	for _, value := range pixels {
+		if !math.IsNaN(value) && !math.IsInf(value, 0) {
+			minimum = math.Min(minimum, value)
+			maximum = math.Max(maximum, value)
+		}
+	}
+	if math.IsInf(minimum, 1) || maximum <= minimum {
+		return errors.New("FITS image has no finite pixel range for a visible annotation")
+	}
+
+	for oy := 0; oy < overlay.Bounds().Dy(); oy++ {
+		// FITS stores the first row at the bottom, while the overlay uses top-down image coordinates.
+		fitsY := height - 1 - (bounds.Min.Y + oy)
+		for ox := 0; ox < overlay.Bounds().Dx(); ox++ {
+			pixel := overlay.NRGBAAt(ox, oy)
+			if pixel.A == 0 {
+				continue
+			}
+			fitsX := bounds.Min.X + ox
+			index := fitsY*width + fitsX
+			alpha := float64(pixel.A) / 255
+			brightness := float64(pixel.R) / 255
+			target := minimum + brightness*(maximum-minimum)
+			if math.IsNaN(pixels[index]) || math.IsInf(pixels[index], 0) {
+				pixels[index] = target
+			} else {
+				pixels[index] = pixels[index]*(1-alpha) + target*alpha
+			}
+		}
+	}
+	return nil
+}
