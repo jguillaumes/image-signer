@@ -26,6 +26,17 @@ All implementation packages are under `internal/`, so they are not intended
 to be imported by external Go modules. The CLI and GUI share the same
 `annotator.Config` and `annotator.Annotate` entry point.
 
+## Reading the source
+
+The source comments explain the main flow and the less obvious implementation
+details. Start with `cmd/image-signer/main.go` to see how arguments select the
+CLI or GUI. `internal/gui/gui.go` builds the form, loads preferences, and
+starts annotation work without blocking Fyne's event loop. The shared
+validation and textbox rendering are in `internal/annotator/annotate.go`.
+Format-specific code is in `fits.go` and `tiff.go`; the TIFF metadata parser
+is in `tiff_metadata.go`. FITS uses cgo to call CFITSIO, so `fits.go` also
+shows how Go values and errors cross that boundary.
+
 ## Build and verification
 
 Run these commands from the module root:

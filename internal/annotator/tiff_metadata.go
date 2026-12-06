@@ -11,6 +11,7 @@ import (
 )
 
 const (
+	// These tag numbers come from the TIFF, EXIF, and GPS specifications.
 	tiffTagMake             = 271
 	tiffTagModel            = 272
 	tiffTagDateTime         = 306
@@ -28,6 +29,7 @@ const (
 	maxTIFFMetadataBytes    = 1 << 20
 )
 
+// A TIFF directory entry stores small values inline and larger values by offset.
 type tiffEntry struct {
 	typeID uint16
 	count  uint32
@@ -40,6 +42,8 @@ type tiffMetadataReader struct {
 	fileSize  uint64
 }
 
+// readTIFFMetadata follows the TIFF, EXIF, and GPS directories to fill fields
+// that have standard tags. Unsupported or absent tags are left empty.
 func readTIFFMetadata(path string) (Metadata, error) {
 	file, err := os.Open(path)
 	if err != nil {
@@ -60,6 +64,7 @@ func readTIFFMetadata(path string) (Metadata, error) {
 	if _, err := file.ReadAt(header, 0); err != nil {
 		return Metadata{}, fmt.Errorf("read TIFF header: %w", err)
 	}
+	// TIFF can store multi-byte numbers in either little-endian or big-endian order.
 	switch string(header[:2]) {
 	case "II":
 		reader.byteOrder = binary.LittleEndian
@@ -77,6 +82,7 @@ func readTIFFMetadata(path string) (Metadata, error) {
 		return Metadata{}, errors.New("invalid TIFF metadata: invalid magic number")
 	}
 
+	// The first image directory holds the common tags and pointers to EXIF/GPS data.
 	mainIFD, err := reader.readIFD(uint64(reader.byteOrder.Uint32(header[4:8])))
 	if err != nil {
 		return Metadata{}, fmt.Errorf("read TIFF image directory: %w", err)
@@ -120,6 +126,7 @@ func readTIFFMetadata(path string) (Metadata, error) {
 	return metadata, nil
 }
 
+// readIFD reads one TIFF directory after checking that its table fits in the file.
 func (reader *tiffMetadataReader) readIFD(offset uint64) (map[uint16]tiffEntry, error) {
 	var countBytes [2]byte
 	if err := reader.readAt(countBytes[:], offset); err != nil {
@@ -154,6 +161,7 @@ func (reader *tiffMetadataReader) readIFD(offset uint64) (map[uint16]tiffEntry, 
 	return entries, nil
 }
 
+// readAt rejects offsets outside the file before asking the OS to read bytes.
 func (reader *tiffMetadataReader) readAt(buffer []byte, offset uint64) error {
 	if offset > reader.fileSize || uint64(len(buffer)) > reader.fileSize-offset {
 		return errors.New("metadata value extends beyond end of file")
@@ -164,6 +172,7 @@ func (reader *tiffMetadataReader) readAt(buffer []byte, offset uint64) error {
 	return nil
 }
 
+// valueBytes reads a tag's bytes, whether they are stored inline or at an offset.
 func (reader *tiffMetadataReader) valueBytes(entry tiffEntry) ([]byte, bool) {
 	unitSize := tiffTypeSize(entry.typeID)
 	if unitSize == 0 || entry.count == 0 || uint64(entry.count) > uint64(maxTIFFMetadataBytes)/unitSize {
@@ -181,6 +190,7 @@ func (reader *tiffMetadataReader) valueBytes(entry tiffEntry) ([]byte, bool) {
 	return value, true
 }
 
+// stringValue returns an ASCII tag, or an empty string for other TIFF types.
 func (reader *tiffMetadataReader) stringValue(entry tiffEntry) string {
 	if entry.typeID != 2 {
 		return ""
@@ -192,6 +202,7 @@ func (reader *tiffMetadataReader) stringValue(entry tiffEntry) string {
 	return strings.TrimSpace(strings.TrimRight(string(value), "\x00"))
 }
 
+// unsignedValue reads a single unsigned SHORT or LONG value from a directory entry.
 func (reader *tiffMetadataReader) unsignedValue(entry tiffEntry) (uint32, bool) {
 	if entry.count != 1 {
 		return 0, false
@@ -206,6 +217,7 @@ func (reader *tiffMetadataReader) unsignedValue(entry tiffEntry) (uint32, bool) 
 	}
 }
 
+// rationalValue decodes one TIFF RATIONAL, stored as numerator/denominator.
 func (reader *tiffMetadataReader) rationalValue(entry tiffEntry) (float64, bool) {
 	if entry.typeID != 5 || entry.count != 1 {
 		return 0, false
@@ -222,6 +234,8 @@ func (reader *tiffMetadataReader) rationalValue(entry tiffEntry) (float64, bool)
 	return float64(numerator) / float64(denominator), true
 }
 
+// rationalValues decodes the three RATIONAL values used for GPS degrees,
+// minutes, and seconds.
 func (reader *tiffMetadataReader) rationalValues(entry tiffEntry) ([]float64, bool) {
 	if entry.typeID != 5 || entry.count != 3 {
 		return nil, false
@@ -243,6 +257,8 @@ func (reader *tiffMetadataReader) rationalValues(entry tiffEntry) ([]float64, bo
 	return values, true
 }
 
+// gpsLocation converts TIFF GPS degrees/minutes/seconds and compass directions
+// into a readable coordinate string.
 func (reader *tiffMetadataReader) gpsLocation(entries map[uint16]tiffEntry) string {
 	latitudeRef := strings.ToUpper(reader.stringValue(entries[gpsTagLatitudeRef]))
 	longitudeRef := strings.ToUpper(reader.stringValue(entries[gpsTagLongitudeRef]))
@@ -269,6 +285,7 @@ func (reader *tiffMetadataReader) gpsLocation(entries map[uint16]tiffEntry) stri
 	return fmt.Sprintf("%s %.6f, %s %.6f", latitudeRef, math.Abs(latitude), longitudeRef, math.Abs(longitude))
 }
 
+// tiffTypeSize reports the byte size of a TIFF value type, or zero if unknown.
 func tiffTypeSize(typeID uint16) uint64 {
 	switch typeID {
 	case 1, 2, 6, 7:
@@ -284,6 +301,7 @@ func tiffTypeSize(typeID uint16) uint64 {
 	}
 }
 
+// isMetadataTag keeps the parser focused on tags used by Image Signer.
 func isMetadataTag(tag uint16) bool {
 	switch tag {
 	case tiffTagMake, tiffTagModel, tiffTagDateTime, tiffTagArtist, tiffTagCopyright,

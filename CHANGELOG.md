@@ -24,6 +24,8 @@ tags yet.
   Extra large and Huge options are available.
 - Native desktop GUI and command-line interface for creating annotated image
   copies.
+- Beginner-oriented source comments explaining the CLI/GUI flow and image
+  processing implementations.
 - FITS support through CFITSIO and TIFF raster support.
 - Editable date/time, instrument, exposure, author, and copyright fields.
 - Adjustable textbox corner and font size.

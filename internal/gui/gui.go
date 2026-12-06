@@ -1,3 +1,4 @@
+// Package gui builds the desktop window and connects its controls to annotator.
 package gui
 
 import (
@@ -21,9 +22,10 @@ import (
 	"image-signer/internal/annotator"
 )
 
-// Run starts the native Image Signer window and blocks until it closes.
+// Run builds the Image Signer window and runs Fyne's event loop until it closes.
 func Run() error {
 	application := app.NewWithID("dev.imagesigner.app")
+	// Keep Fyne's normal platform-aware colors while slightly reducing UI sizes.
 	application.Settings().SetTheme(compactTheme{Theme: theme.DefaultTheme()})
 	preferences := application.Preferences()
 	window := application.NewWindow("Image Signer")
@@ -37,6 +39,7 @@ func Run() error {
 	dateTime := widget.NewEntry()
 	dateTime.SetText(time.Now().Format("2006-01-02 15:04:05"))
 	autoMetadata := annotator.Metadata{DateTime: dateTime.Text}
+	// Metadata-filled text should not overwrite the user's saved preferences.
 	updatingFromMetadata := false
 	instrument := widget.NewEntry()
 	instrument.SetText(preferences.String("instrument"))
@@ -97,6 +100,7 @@ func Run() error {
 		}
 		preferences.SetInt("font-size", size)
 	}
+	// The stored percentage drives rendering; labels are only for the select menu.
 	widthPercent := preferences.IntWithFallback("textbox-width-percent", 20)
 	if widthPercent < 1 || widthPercent > 100 {
 		widthPercent = 20
@@ -105,6 +109,7 @@ func Run() error {
 	textboxWidth.SetSelected(textboxWidthOption(widthPercent))
 	preferences.SetInt("textbox-width-percent", widthPercent)
 	settingWidthSelection := false
+	// Rebuild the menu after a choice so a custom value stays visible as "Custom (n%)".
 	setWidthSelection := func() {
 		settingWidthSelection = true
 		textboxWidth.Options = textboxWidthOptions(widthPercent)
@@ -120,6 +125,7 @@ func Run() error {
 			entry := widget.NewEntry()
 			entry.SetText(strconv.Itoa(widthPercent))
 			entry.SetPlaceHolder("1-100")
+			// A dialog keeps the extra number field out of the main form until needed.
 			customDialog := dialog.NewForm(
 				"Custom textbox width", "Apply", "Cancel",
 				[]*widget.FormItem{widget.NewFormItem("Percent of image width", entry)},
@@ -191,6 +197,8 @@ func Run() error {
 				return
 			}
 			input.SetText(path)
+			// Metadata detection fills blanks and values still matching the previous
+			// detection, but leaves fields the user has edited alone.
 			detected, err := annotator.ReadMetadata(path)
 			if err != nil {
 				dialog.ShowError(err, window)
@@ -260,10 +268,12 @@ func Run() error {
 				Copyright:  copyright.Text,
 			},
 		}
+		// The config is a snapshot of the form; image work then runs off the UI thread.
 		create.Disable()
 		status.SetText("Creating annotated copy...")
 		go func() {
 			err := annotator.Annotate(cfg)
+			// Fyne widgets must be updated on its main event loop.
 			fyne.Do(func() {
 				create.Enable()
 				if err != nil {
@@ -291,6 +301,7 @@ func Run() error {
 				fmt.Sprintf("%s already exists. Replace it?", output.Text),
 				func(confirmed bool) {
 					if confirmed {
+						// Only a confirmed dialog gives the annotator overwrite permission.
 						createAnnotatedCopy(true)
 					}
 				},
@@ -309,6 +320,7 @@ func Run() error {
 	field := func(label string, control fyne.CanvasObject) fyne.CanvasObject {
 		return container.NewBorder(nil, nil, widget.NewLabel(label), nil, control)
 	}
+	// Related controls share rows to keep the fixed-size window compact.
 	form := container.NewVBox(
 		container.NewGridWithColumns(2,
 			field("Date/time", dateTime),
@@ -354,6 +366,8 @@ func Run() error {
 	return nil
 }
 
+// updateAutoValue fills a blank or previously auto-detected field without
+// replacing a value the user has edited.
 func updateAutoValue(entry *widget.Entry, previous, detected string) string {
 	if entry.Text == "" || entry.Text == previous {
 		entry.SetText(detected)
@@ -361,6 +375,7 @@ func updateAutoValue(entry *widget.Entry, previous, detected string) string {
 	return detected
 }
 
+// selectedFontSize translates the label shown in the GUI to renderer points.
 func selectedFontSize(value string) (int, error) {
 	switch value {
 	case "Small (18)":
@@ -378,6 +393,7 @@ func selectedFontSize(value string) (int, error) {
 	}
 }
 
+// fontSizeOption translates a stored point size back to a GUI label.
 func fontSizeOption(size int) string {
 	switch size {
 	case 18:
@@ -393,6 +409,7 @@ func fontSizeOption(size int) string {
 	}
 }
 
+// selectedTextboxWidthPercent reads either a preset label or a saved custom label.
 func selectedTextboxWidthPercent(value string) (int, error) {
 	switch value {
 	case "Small (10%)":
@@ -410,6 +427,7 @@ func selectedTextboxWidthPercent(value string) (int, error) {
 	}
 }
 
+// textboxWidthOption displays a preset name, or the exact value for a custom width.
 func textboxWidthOption(percent int) string {
 	switch percent {
 	case 10:
@@ -426,6 +444,7 @@ func textboxWidthOption(percent int) string {
 	}
 }
 
+// textboxWidthOptions includes the current custom value as well as the presets.
 func textboxWidthOptions(percent int) []string {
 	options := []string{"Small (10%)", "Medium (20%)", "Wide (30%)"}
 	selected := textboxWidthOption(percent)
@@ -435,6 +454,7 @@ func textboxWidthOptions(percent int) []string {
 	return append(options, "Custom...")
 }
 
+// parseCustomTextboxWidthPercent validates the percentage entered by the user.
 func parseCustomTextboxWidthPercent(value string) (int, error) {
 	percent, err := strconv.Atoi(strings.TrimSpace(value))
 	if err != nil {
@@ -446,6 +466,7 @@ func parseCustomTextboxWidthPercent(value string) (int, error) {
 	return percent, nil
 }
 
+// parseFontColorPreference restores a color stored as #RRGGBBAA.
 func parseFontColorPreference(value string) (color.NRGBA, error) {
 	if len(value) != 9 || value[0] != '#' {
 		return color.NRGBA{}, fmt.Errorf("invalid font color %q: expected #RRGGBBAA", value)
@@ -462,11 +483,13 @@ func parseFontColorPreference(value string) (color.NRGBA, error) {
 	}, nil
 }
 
+// formatFontColorPreference stores a color in a readable, round-trippable form.
 func formatFontColorPreference(value color.Color) string {
 	rgba := color.NRGBAModel.Convert(value).(color.NRGBA)
 	return fmt.Sprintf("#%02X%02X%02X%02X", rgba.R, rgba.G, rgba.B, rgba.A)
 }
 
+// compactTheme delegates colors, fonts, and icons to Fyne while shrinking its sizes.
 type compactTheme struct {
 	fyne.Theme
 }
