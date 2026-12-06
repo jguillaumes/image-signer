@@ -54,6 +54,24 @@ library because the implementation uses cgo.
 Launch the GUI with `go run ./cmd/image-signer` or inspect CLI options with
 `go run ./cmd/image-signer -h`.
 
+### macOS arm64 package
+
+On an Apple Silicon Mac, install Go, Qt, and CFITSIO, with Qt Widgets and
+CFITSIO available through `pkg-config`. The script also requires
+`macdeployqt`, `codesign`, and the Xcode command-line tools.
+
+Build from an exact Git tag, or supply a version explicitly:
+
+```sh
+./scripts/build-macos-dmg.sh
+./scripts/build-macos-dmg.sh 1.0.0-rc.1
+```
+
+The script creates an ad-hoc-signed app bundle in `build/` and a compressed
+DMG in `dist/`, verifies the app signature and DMG checksum, and prints the
+DMG's SHA-256 checksum. The package is not Developer ID signed or notarized;
+macOS may require users to approve it on first launch.
+
 ## Processing flow
 
 1. The command or GUI builds an `annotator.Config`.

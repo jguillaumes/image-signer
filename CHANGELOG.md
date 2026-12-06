@@ -25,6 +25,8 @@ Notable project changes are recorded here by release version.
   Extra large and Huge options are available.
 - Native desktop GUI and command-line interface for creating annotated image
   copies.
+- A build script for compressed, ad-hoc-signed macOS arm64 DMGs; packages are
+  not notarized.
 - Beginner-oriented source comments explaining the CLI/GUI flow and image
   processing implementations.
 - FITS support through CFITSIO and TIFF raster support.
