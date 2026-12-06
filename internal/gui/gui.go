@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"os"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"fyne.io/fyne/v2"
@@ -23,7 +24,7 @@ func Run() error {
 	application := app.NewWithID("dev.imagesigner.app")
 	preferences := application.Preferences()
 	window := application.NewWindow("Image Signer")
-	window.Resize(fyne.NewSize(640, 580))
+	window.Resize(fyne.NewSize(640, 560))
 
 	input := widget.NewEntry()
 	input.SetPlaceHolder("Select a FITS or TIFF image")
@@ -49,7 +50,10 @@ func Run() error {
 			preferences.SetString("location", value)
 		}
 	}
-	processing := widget.NewEntry()
+	processing := widget.NewMultiLineEntry()
+	processing.Wrapping = fyne.TextWrapWord
+	processing.SetMinRowsVisible(4)
+	processing.SetPlaceHolder("Describe processing, calibration, or workflow")
 	processing.SetText(preferences.String("processing"))
 	processing.OnChanged = func(value string) {
 		if !updatingFromMetadata {
@@ -90,7 +94,12 @@ func Run() error {
 		}
 		preferences.SetInt("font-size", size)
 	}
-	fontColor := color.Color(color.White)
+	fontColorValue := preferences.StringWithFallback("font-color", "#FFFFFFFF")
+	preferredFontColor, err := parseFontColorPreference(fontColorValue)
+	if err != nil {
+		return fmt.Errorf("load preferred font color: %w", err)
+	}
+	fontColor := color.Color(preferredFontColor)
 	fontSwatch := canvas.NewRectangle(fontColor)
 	fontSwatch.SetMinSize(fyne.NewSize(36, 24))
 	fontSwatch.StrokeColor = color.Gray{Y: 128}
@@ -98,9 +107,11 @@ func Run() error {
 	chooseFontColor := widget.NewButton("Choose...", func() {
 		picker := dialog.NewColorPicker("Choose font color", "Select the textbox font color.", func(selected color.Color) {
 			fontColor = selected
+			preferences.SetString("font-color", formatFontColorPreference(selected))
 			fontSwatch.FillColor = selected
 			fontSwatch.Refresh()
 		}, window)
+		picker.Advanced = true
 		picker.SetColor(fontColor)
 		picker.Show()
 	})
@@ -165,13 +176,14 @@ func Run() error {
 	})
 
 	status := widget.NewLabel("Original image files are never modified.")
+	var create *widget.Button
 	createAnnotatedCopy := func(overwrite bool) {
 		size, err := selectedFontSize(fontSize.Selected)
 		if err != nil {
 			dialog.ShowError(err, window)
 			return
 		}
-		err = annotator.Annotate(annotator.Config{
+		cfg := annotator.Config{
 			Input:     input.Text,
 			Output:    output.Text,
 			Corner:    corner.Selected,
@@ -187,15 +199,23 @@ func Run() error {
 				Author:     author.Text,
 				Copyright:  copyright.Text,
 			},
-		})
-		if err != nil {
-			status.SetText("Could not create annotated copy.")
-			dialog.ShowError(err, window)
-			return
 		}
-		status.SetText("Created " + output.Text)
+		create.Disable()
+		status.SetText("Creating annotated copy...")
+		go func() {
+			err := annotator.Annotate(cfg)
+			fyne.Do(func() {
+				create.Enable()
+				if err != nil {
+					status.SetText("Could not create annotated copy.")
+					dialog.ShowError(err, window)
+					return
+				}
+				status.SetText("Created " + cfg.Output)
+			})
+		}()
 	}
-	create := widget.NewButton("Create annotated copy", func() {
+	create = widget.NewButton("Create annotated copy", func() {
 		if output.Text == "" && input.Text != "" {
 			autoOutput = annotator.DefaultOutputPath(input.Text)
 			output.SetText(autoOutput)
@@ -225,21 +245,32 @@ func Run() error {
 		createAnnotatedCopy(false)
 	})
 
-	form := widget.NewForm(
-		widget.NewFormItem("Date/time", dateTime),
-		widget.NewFormItem("Location", location),
-		widget.NewFormItem("Instrument", instrument),
-		widget.NewFormItem("Exposure", exposure),
-		widget.NewFormItem("Processing", processing),
-		widget.NewFormItem("Author", author),
-		widget.NewFormItem("Copyright", copyright),
-		widget.NewFormItem("Textbox corner", corner),
-		widget.NewFormItem("Font size", fontSize),
-		widget.NewFormItem("Font color", container.NewHBox(fontSwatch, chooseFontColor)),
+	field := func(label string, control fyne.CanvasObject) fyne.CanvasObject {
+		return container.NewBorder(nil, nil, widget.NewLabel(label), nil, control)
+	}
+	form := container.NewVBox(
+		container.NewGridWithColumns(2,
+			field("Date/time", dateTime),
+			field("Location", location),
+		),
+		container.NewGridWithColumns(2,
+			field("Instrument", instrument),
+			field("Exposure", exposure),
+		),
+		container.NewVBox(widget.NewLabel("Processing"), processing),
+		container.NewGridWithColumns(2,
+			field("Author", author),
+			field("Copyright", copyright),
+		),
+		container.NewGridWithColumns(2,
+			field("Textbox corner", corner),
+			field("Font size", fontSize),
+		),
+		field("Font color", container.NewHBox(fontSwatch, chooseFontColor)),
 	)
 	inputRow := container.NewBorder(nil, nil, nil, browseInput, input)
 	outputRow := container.NewBorder(nil, nil, nil, browseOutput, output)
-	window.SetContent(container.NewVBox(
+	content := container.NewVBox(
 		widget.NewLabelWithStyle("Create an annotated copy of a FITS or TIFF image.", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
 		widget.NewForm(
 			widget.NewFormItem("Input image", inputRow),
@@ -248,7 +279,8 @@ func Run() error {
 		form,
 		create,
 		status,
-	))
+	)
+	window.SetContent(container.NewScroll(content))
 	window.ShowAndRun()
 	return nil
 }
@@ -290,4 +322,25 @@ func fontSizeOption(size int) string {
 	default:
 		return "Medium (22)"
 	}
+}
+
+func parseFontColorPreference(value string) (color.NRGBA, error) {
+	if len(value) != 9 || value[0] != '#' {
+		return color.NRGBA{}, fmt.Errorf("invalid font color %q: expected #RRGGBBAA", value)
+	}
+	rgba, err := strconv.ParseUint(value[1:], 16, 32)
+	if err != nil {
+		return color.NRGBA{}, fmt.Errorf("invalid font color %q: expected #RRGGBBAA", value)
+	}
+	return color.NRGBA{
+		R: uint8(rgba >> 24),
+		G: uint8(rgba >> 16),
+		B: uint8(rgba >> 8),
+		A: uint8(rgba),
+	}, nil
+}
+
+func formatFontColorPreference(value color.Color) string {
+	rgba := color.NRGBAModel.Convert(value).(color.NRGBA)
+	return fmt.Sprintf("#%02X%02X%02X%02X", rgba.R, rgba.G, rgba.B, rgba.A)
 }

@@ -63,10 +63,10 @@ TIFF/EXIF GPS coordinates. Processing has no reliable cross-format standard,
 so it remains user-entered.
 
 The GUI persists manually entered location, instrument, processing, author,
-copyright, and font size through Fyne's `App.Preferences` API. Auto-filled
-metadata does not update these preferences. Fyne manages the per-user storage
-location for the current OS; do not hard-code a preferences path in the
-application.
+copyright, font color, and font size through Fyne's `App.Preferences` API.
+Auto-filled metadata does not update these preferences. Fyne manages the
+per-user storage location for the current OS; do not hard-code a preferences
+path in the application.
 
 The GUI presets are 18, 22, 26, 30, and 34 points (Small through Huge). The
 CLI defaults to 22; the renderer accepts sizes from 7 to 48.

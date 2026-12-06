@@ -1,6 +1,9 @@
 package gui
 
-import "testing"
+import (
+	"image/color"
+	"testing"
+)
 
 func TestFontSizeOptions(t *testing.T) {
 	tests := []struct {
@@ -23,6 +26,29 @@ func TestFontSizeOptions(t *testing.T) {
 		}
 		if got != test.size {
 			t.Errorf("selectedFontSize(%q) = %d, want %d", test.label, got, test.size)
+		}
+	}
+}
+
+func TestFontColorPreferenceRoundTrip(t *testing.T) {
+	want := color.NRGBA{R: 0x12, G: 0xAB, B: 0xCD, A: 0xEF}
+	encoded := formatFontColorPreference(want)
+	if encoded != "#12ABCDEF" {
+		t.Fatalf("formatFontColorPreference() = %q, want #12ABCDEF", encoded)
+	}
+	got, err := parseFontColorPreference(encoded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != want {
+		t.Fatalf("parseFontColorPreference() = %#v, want %#v", got, want)
+	}
+}
+
+func TestParseFontColorPreferenceRejectsInvalidValue(t *testing.T) {
+	for _, value := range []string{"", "#FFFFFF", "#GG000000"} {
+		if _, err := parseFontColorPreference(value); err == nil {
+			t.Errorf("parseFontColorPreference(%q) succeeded, want error", value)
 		}
 	}
 }

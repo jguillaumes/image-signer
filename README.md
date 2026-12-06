@@ -34,9 +34,8 @@ metadata stay empty, except date/time falls back to the current time. You can
 edit any detected value.
 For CLI use, explicitly supplied options take precedence over file metadata.
 The GUI remembers your location, instrument, processing, author, copyright,
-and font size when manually entered, using Fyne's platform-managed
-application preferences. Metadata auto-filled from an image is not saved as a
-preference.
+font color, and font size using Fyne's platform-managed application
+preferences. Metadata auto-filled from an image is not saved as a preference.
 
 ## Requirements
 

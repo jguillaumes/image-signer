@@ -13,7 +13,7 @@ tags yet.
   prefill GUI fields and provide CLI defaults.
 - Location and processing fields, FITS/EXIF location detection, and OS-managed
   persistence for location, instrument, processing, author, copyright, and
-  font size.
+  font color and font size.
 - Transparent textbox backgrounds and selectable font color in the GUI and
   CLI, defaulting to white; the GUI previews the color with a swatch.
 - Larger textbox font presets: Small now uses the former Medium size, and
