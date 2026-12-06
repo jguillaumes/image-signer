@@ -89,6 +89,17 @@ func TestMetadataLinesIncludesLocationAndProcessing(t *testing.T) {
 	}
 }
 
+func TestMetadataLinesIncludesTitleAsFirstLine(t *testing.T) {
+	lines := metadataLines(Metadata{
+		Title:      "NGC 2026",
+		Location:   "Observatory",
+		Processing: "Calibrated",
+	})
+	if len(lines) != 3 || lines[0] != "NGC 2026" || lines[1] != "Location: Observatory" || lines[2] != "Processing: Calibrated" {
+		t.Fatalf("metadata lines = %#v", lines)
+	}
+}
+
 func TestMetadataLinesCopyrightSymbol(t *testing.T) {
 	tests := []struct {
 		copyright string

@@ -34,8 +34,8 @@ func Run() error {
 	root.SetContentsMargins(12, 12, 12, 12)
 	root.SetSpacing(6)
 
-	title := qt.NewQLabel3("Add a technical and authorial textbox to a FITS or TIFF image.")
-	root.AddWidget(title.QWidget)
+	titleLabel := qt.NewQLabel3("Add a technical and authorial textbox to a FITS or TIFF image.")
+	root.AddWidget(titleLabel.QWidget)
 
 	input := qt.NewQLineEdit2()
 	input.SetPlaceholderText("Select a FITS or TIFF image")
@@ -61,6 +61,7 @@ func Run() error {
 	fileForm.AddRow4("Output copy", outputRow.QLayout)
 	root.AddWidget(fileGroup.QWidget)
 
+	titleField := qt.NewQLineEdit3(readSettingString(settings, "title", ""))
 	dateTime := qt.NewQLineEdit3(time.Now().Format("2006-01-02 15:04:05"))
 	location := qt.NewQLineEdit3(readSettingString(settings, "location", ""))
 	instrument := qt.NewQLineEdit3(readSettingString(settings, "instrument", ""))
@@ -105,10 +106,9 @@ func Run() error {
 	grid := qt.NewQGridLayout(annotationGroup.QWidget)
 	grid.SetColumnStretch(1, 1)
 	grid.SetColumnStretch(3, 1)
-	addPair(grid, 0, "Date/time", dateTime.QWidget, "Location", location.QWidget)
-	addPair(grid, 1, "Instrument", instrument.QWidget, "Exposure", exposure.QWidget)
-	grid.AddWidget2(qt.NewQLabel3("Processing").QWidget, 2, 0)
-	grid.AddWidget3(processing.QWidget, 2, 1, 1, 3)
+	addPair(grid, 0, "Title", titleField.QWidget, "Date/time", dateTime.QWidget)
+	addPair(grid, 1, "Location", location.QWidget, "Instrument", instrument.QWidget)
+	addPair(grid, 2, "Exposure", exposure.QWidget, "Processing", processing.QWidget)
 	addPair(grid, 3, "Author", author.QWidget, "Copyright", copyright.QWidget)
 	addPair(grid, 4, "Textbox corner", corner.QWidget, "Font size", fontSize.QWidget)
 	grid.AddWidget2(qt.NewQLabel3("Textbox width").QWidget, 5, 0)
@@ -136,6 +136,7 @@ func Run() error {
 			writeSettingString(settings, key, value)
 		}
 	}
+	titleField.OnTextChanged(func(value string) { persistField("title", value) })
 	instrument.OnTextChanged(func(value string) { persistField("instrument", value) })
 	location.OnTextChanged(func(value string) { persistField("location", value) })
 	processing.OnTextChanged(func() { persistField("processing", processing.ToPlainText()) })
@@ -342,6 +343,7 @@ func Run() error {
 			BoxWidthPercent: widthPercent,
 			Overwrite:       overwrite,
 			Metadata: annotator.Metadata{
+				Title:      titleField.Text(),
 				DateTime:   dateTime.Text(),
 				Location:   location.Text(),
 				Instrument: instrument.Text(),

@@ -15,6 +15,8 @@ Notable project changes are recorded here by release version.
 
 ### Added
 
+- Optional bold title as the first line of the annotation textbox, configurable
+  in the GUI or with the CLI `-title` option.
 - Replaced the Fyne desktop GUI with a Qt Widgets GUI connected to metadata
   detection, annotation, overwrite confirmation, and persisted settings.
 - GUI confirmation before replacing an existing output and an explicit

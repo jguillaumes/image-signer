@@ -91,9 +91,9 @@ is derived from FITS observatory/site names or coordinate keywords and from
 TIFF/EXIF GPS coordinates. Processing has no reliable cross-format standard,
 so it remains user-entered.
 
-The GUI persists manually entered location, instrument, processing, author,
-copyright, font color, font size, textbox width, textbox corner, and the
-last-used file-dialog directory through Qt's `QSettings` API. Auto-filled
+The GUI persists manually entered title, location, instrument, processing,
+author, copyright, font color, font size, textbox width, textbox corner, and
+the last-used file-dialog directory through Qt's `QSettings` API. Auto-filled
 metadata does not update these preferences. Qt chooses the per-user settings
 location for the current OS. `settings_bridge.cpp` performs string-key
 operations in C++ so each `QString` remains alive while `QSettings` uses it;

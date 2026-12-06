@@ -27,6 +27,7 @@ func main() {
 	flags := flag.NewFlagSet("image-signer", flag.ExitOnError)
 	input := flags.String("input", "", "input FITS or TIFF image")
 	output := flags.String("output", "", "output path (defaults to <input>_annotated)")
+	title := flags.String("title", "", "title for the first line of the textbox")
 	dateTime := flags.String("datetime", "", "date and time to display (defaults to image metadata or current time)")
 	location := flags.String("location", "", "location name or coordinates")
 	instrument := flags.String("instrument", "", "instrument name")
@@ -97,6 +98,7 @@ func main() {
 		FontColor: fontColor,
 		Overwrite: *overwrite,
 		Metadata: annotator.Metadata{
+			Title:      *title,
 			DateTime:   *dateTime,
 			Location:   *location,
 			Instrument: *instrument,

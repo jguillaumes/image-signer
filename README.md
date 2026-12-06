@@ -8,10 +8,15 @@ command-line interface.
 > in the annotated copy. Keep the original file for analysis; Image Signer
 > never intentionally overwrites the input.
 
+## GUI mock-up
+
+![Image Signer desktop GUI mock-up](./assets/gui-mockup.svg)
+
 ## What the textbox contains
 
 The textbox can include:
 
+- Title (rendered in bold as the first line)
 - Date/time
 - Location
 - Instrument
@@ -19,6 +24,9 @@ The textbox can include:
 - Processing
 - Author
 - Copyright
+
+The optional **Title** is drawn without a field label as the first line of the
+textbox and uses bold type.
 
 Empty fields are omitted. The textbox can be placed in any image corner and
 its font size, font color, and maximum width can be adjusted. The GUI offers
@@ -38,9 +46,9 @@ copyright. Processing is available for manual entry. Fields without matching
 metadata stay empty, except date/time falls back to the current time. You can
 edit any detected value.
 For CLI use, explicitly supplied options take precedence over file metadata.
-The GUI remembers your location, instrument, processing, author, copyright,
-font color, font size, textbox width, textbox position, and the last-used
-directory for its file dialogs using Qt's platform settings.
+The GUI remembers your title, location, instrument, processing, author,
+copyright, font color, font size, textbox width, textbox position, and the
+last-used directory for its file dialogs using Qt's platform settings.
 Metadata auto-filled from an image is not saved as a preference. The CLI uses
 the Medium (20%) textbox width. The desktop window has a compact fixed size.
 For FITS input, when detected date/time, instrument, or exposure differs from
@@ -90,6 +98,7 @@ For example:
 ```sh
 go run ./cmd/image-signer \
   -input observation.fits \
+  -title "NGC 2026" \
   -datetime "2026-12-06 11:38:00" \
   -location "Paranal Observatory" \
   -instrument "Telescope A" \
@@ -113,6 +122,7 @@ Run `go run ./cmd/image-signer -h` to see all options:
 | --- | --- | --- |
 | `-input` | — | Input FITS or TIFF path (required) |
 | `-output` | `<input>_annotated` | Output path; extension must match the input format |
+| `-title` | Empty | Title shown in bold on the first line |
 | `-datetime` | Image metadata, then current local date/time | Text for the date/time field |
 | `-location` | Image metadata, otherwise empty | Observing site or location |
 | `-instrument` | Empty | Text for the instrument field |

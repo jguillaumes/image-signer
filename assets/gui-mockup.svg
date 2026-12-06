@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" role="img" aria-labelledby="title description">
+  <title id="title">Image Signer desktop GUI mock-up</title>
+  <description id="description">Mock-up of the 700 by 620 pixel Image Signer desktop window with image file controls and annotation fields.</description>
+  <defs>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#10233c" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+
+  <rect width="980" height="700" fill="#edf3f8"/>
+  <circle cx="92" cy="84" r="44" fill="#dce9f3"/>
+  <circle cx="894" cy="610" r="82" fill="#e3edf5"/>
+
+  <g filter="url(#shadow)">
+    <rect x="140" y="40" width="700" height="620" rx="10" fill="#f7f9fb" stroke="#9daab7" stroke-width="1"/>
+    <rect x="140" y="40" width="700" height="36" rx="10" fill="#e4eaf0"/>
+    <rect x="140" y="66" width="700" height="10" fill="#e4eaf0"/>
+    <circle cx="160" cy="58" r="6" fill="#ff645c"/>
+    <circle cx="180" cy="58" r="6" fill="#ffbd44"/>
+    <circle cx="200" cy="58" r="6" fill="#22c55e"/>
+    <text x="490" y="63" fill="#2f3d49" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="13" text-anchor="middle">Image Signer</text>
+  </g>
+
+  <text x="158" y="98" fill="#364957" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Add a technical and authorial textbox to a FITS or TIFF image.</text>
+
+  <!-- Image files -->
+  <rect x="152" y="112" width="676" height="112" rx="5" fill="#ffffff" stroke="#bbc7d1"/>
+  <rect x="152" y="112" width="676" height="22" rx="5" fill="#eef3f7"/>
+  <rect x="152" y="128" width="676" height="6" fill="#eef3f7"/>
+  <text x="162" y="127" fill="#354653" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" font-weight="600">Image files</text>
+
+  <text x="166" y="153" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Input image</text>
+  <rect x="268" y="138" width="450" height="32" rx="3" fill="#ffffff" stroke="#abb8c4"/>
+  <text x="278" y="158" fill="#697d8b" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">NGC-2026_calibrated.fits</text>
+  <rect x="728" y="138" width="82" height="32" rx="3" fill="#edf1f4" stroke="#abb8c4"/>
+  <text x="769" y="158" fill="#304351" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" text-anchor="middle">Browse...</text>
+
+  <text x="166" y="197" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Output copy</text>
+  <rect x="268" y="182" width="450" height="32" rx="3" fill="#ffffff" stroke="#abb8c4"/>
+  <text x="278" y="202" fill="#697d8b" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">NGC-2026_calibrated_annotated.fits</text>
+  <rect x="728" y="182" width="82" height="32" rx="3" fill="#edf1f4" stroke="#abb8c4"/>
+  <text x="769" y="202" fill="#304351" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" text-anchor="middle">Choose folder...</text>
+
+  <!-- Annotation -->
+  <rect x="152" y="236" width="676" height="358" rx="5" fill="#ffffff" stroke="#bbc7d1"/>
+  <rect x="152" y="236" width="676" height="22" rx="5" fill="#eef3f7"/>
+  <rect x="152" y="252" width="676" height="6" fill="#eef3f7"/>
+  <text x="162" y="251" fill="#354653" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" font-weight="600">Annotation</text>
+
+  <!-- Row 0 -->
+  <text x="166" y="280" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Title</text>
+  <rect x="268" y="264" width="258" height="32" rx="3" fill="#ffffff" stroke="#abb8c4"/>
+  <text x="278" y="284" fill="#263944" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" font-weight="600">NGC 2026</text>
+  <text x="544" y="280" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Date/time</text>
+  <rect x="620" y="264" width="190" height="32" rx="3" fill="#ffffff" stroke="#abb8c4"/>
+  <text x="630" y="284" fill="#263944" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">2026-12-06 21:38:00</text>
+
+  <!-- Row 1 -->
+  <text x="166" y="324" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Location</text>
+  <rect x="268" y="308" width="258" height="32" rx="3" fill="#ffffff" stroke="#abb8c4"/>
+  <text x="278" y="328" fill="#263944" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Paranal Observatory</text>
+  <text x="544" y="324" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Instrument</text>
+  <rect x="620" y="308" width="190" height="32" rx="3" fill="#ffffff" stroke="#abb8c4"/>
+  <text x="630" y="328" fill="#263944" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">RASA 11 + ASI 2600MM</text>
+
+  <!-- Processing -->
+  <text x="166" y="368" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Exposure</text>
+  <rect x="268" y="352" width="258" height="32" rx="3" fill="#ffffff" stroke="#abb8c4"/>
+  <text x="278" y="372" fill="#263944" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">42 subs of 300 seconds</text>
+  <text x="544" y="368" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Processing</text>
+  <rect x="620" y="352" width="190" height="58" rx="3" fill="#ffffff" stroke="#abb8c4"/>
+  <text x="630" y="372" fill="#263944" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Calibrated and stacked</text>
+
+  <!-- Row 3 -->
+  <text x="166" y="456" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Author</text>
+  <rect x="268" y="440" width="258" height="32" rx="3" fill="#ffffff" stroke="#abb8c4"/>
+  <text x="278" y="460" fill="#263944" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">A. Observer</text>
+  <text x="544" y="456" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Copyright</text>
+  <rect x="620" y="440" width="190" height="32" rx="3" fill="#ffffff" stroke="#abb8c4"/>
+  <text x="630" y="460" fill="#263944" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">© 2026 A. Observer</text>
+
+  <!-- Row 4 -->
+  <text x="166" y="500" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Textbox corner</text>
+  <rect x="268" y="484" width="258" height="32" rx="3" fill="#ffffff" stroke="#abb8c4"/>
+  <text x="278" y="504" fill="#263944" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">bottom-right</text>
+  <path d="M508 494 l-5 5 5 5" fill="none" stroke="#697d8b" stroke-width="1.5"/>
+  <text x="544" y="500" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Font size</text>
+  <rect x="620" y="484" width="190" height="32" rx="3" fill="#ffffff" stroke="#abb8c4"/>
+  <text x="630" y="504" fill="#263944" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Medium (22)</text>
+  <path d="M792 494 l-5 5 5 5" fill="none" stroke="#697d8b" stroke-width="1.5"/>
+
+  <!-- Row 5 -->
+  <text x="166" y="544" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Textbox width</text>
+  <rect x="268" y="528" width="258" height="32" rx="3" fill="#ffffff" stroke="#abb8c4"/>
+  <text x="278" y="548" fill="#263944" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Medium (20%)</text>
+  <path d="M508 538 l-5 5 5 5" fill="none" stroke="#697d8b" stroke-width="1.5"/>
+  <text x="544" y="544" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Font color</text>
+  <rect x="620" y="528" width="32" height="32" rx="3" fill="#ffffff" stroke="#abb8c4"/>
+  <rect x="624" y="532" width="24" height="24" rx="2" fill="#ffffff"/>
+  <rect x="620" y="528" width="32" height="32" rx="3" fill="none" stroke="#abb8c4"/>
+  <rect x="662" y="528" width="148" height="32" rx="3" fill="#edf1f4" stroke="#abb8c4"/>
+  <text x="736" y="548" fill="#304351" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" text-anchor="middle">Choose...</text>
+
+  <!-- Actions -->
+  <text x="158" y="627" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Original image files are never modified.</text>
+  <rect x="662" y="604" width="148" height="38" rx="4" fill="#2574a9" stroke="#1d5f8a"/>
+  <text x="736" y="628" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" font-weight="600" text-anchor="middle">Create annotated copy</text>
+</svg>
