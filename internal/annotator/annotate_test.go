@@ -89,6 +89,22 @@ func TestMetadataLinesIncludesLocationAndProcessing(t *testing.T) {
 	}
 }
 
+func TestMetadataLinesCopyrightSymbol(t *testing.T) {
+	tests := []struct {
+		copyright string
+		want      string
+	}{
+		{copyright: "2026 Example", want: "Copyright: © 2026 Example"},
+		{copyright: "© 2026 Example", want: "Copyright: © 2026 Example"},
+	}
+	for _, test := range tests {
+		lines := metadataLines(Metadata{Copyright: test.copyright})
+		if len(lines) != 1 || lines[0] != test.want {
+			t.Errorf("metadataLines(copyright=%q) = %#v, want [%q]", test.copyright, lines, test.want)
+		}
+	}
+}
+
 func TestMakeOverlayRespectsWidthPercent(t *testing.T) {
 	widths := make([]int, 0, 3)
 	for _, percent := range []int{10, 17, 20, 30} {

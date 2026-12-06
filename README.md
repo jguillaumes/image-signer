@@ -26,6 +26,7 @@ Small (10%), Medium (20%), Wide (30%), and Custom width choices. Custom accepts
 any whole percentage from 1 to 100; Medium is the default. The textbox
 background is fully transparent, so only the text is drawn over the image.
 Long values wrap to fit. The GUI shows the selected font color as a swatch.
+Copyright text is prefixed with `©` unless it already starts with that symbol.
 
 When you select an input, Image Signer tries to fill these fields from its
 metadata. FITS keywords include `DATE-OBS`, observatory/site names or
@@ -36,7 +37,8 @@ metadata stay empty, except date/time falls back to the current time. You can
 edit any detected value.
 For CLI use, explicitly supplied options take precedence over file metadata.
 The GUI remembers your location, instrument, processing, author, copyright,
-font color, font size, and textbox width using Qt's platform settings.
+font color, font size, textbox width, textbox position, and the last-used
+directory for its file dialogs using Qt's platform settings.
 Metadata auto-filled from an image is not saved as a preference. The CLI uses
 the Medium (20%) textbox width. The desktop window has a compact fixed size.
 

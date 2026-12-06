@@ -35,6 +35,11 @@ func Run() error {
 	input.SetPlaceholderText("Select a FITS or TIFF image")
 	output := qt.NewQLineEdit2()
 	output.SetPlaceholderText("Annotated copy path")
+	initialDirectory := readSettingString(settings, "initial-directory", "")
+	rememberInitialDirectory := func(directory string) {
+		initialDirectory = directory
+		writeSettingString(settings, "initial-directory", directory)
+	}
 
 	fileGroup := qt.NewQGroupBox4("Image files", window)
 	fileForm := qt.NewQFormLayout(fileGroup.QWidget)
@@ -62,7 +67,7 @@ func Run() error {
 
 	corner := qt.NewQComboBox2()
 	corner.AddItems([]string{"bottom-right", "bottom-left", "top-right", "top-left"})
-	corner.SetCurrentText("bottom-right")
+	corner.SetCurrentText(textboxCornerOption(readSettingString(settings, "textbox-corner", "bottom-right")))
 	fontSize := qt.NewQComboBox2()
 	fontSize.AddItems([]string{
 		"Small (18)", "Medium (22)", "Large (26)", "Extra large (30)", "Huge (34)",
@@ -137,6 +142,9 @@ func Run() error {
 			return
 		}
 		writeSettingInt(settings, "font-size", size)
+	})
+	corner.OnActivated(func(index int) {
+		writeSettingString(settings, "textbox-corner", corner.ItemText(index))
 	})
 	textboxWidth.OnActivated(func(index int) {
 		selected := textboxWidth.ItemText(index)
@@ -215,12 +223,13 @@ func Run() error {
 		path := qt.QFileDialog_GetOpenFileName4(
 			window,
 			"Select a FITS or TIFF image",
-			"",
+			initialDirectory,
 			"FITS images (*.fits *.fit *.fts);;TIFF images (*.tif *.tiff);;All files (*)",
 		)
 		if path == "" {
 			return
 		}
+		rememberInitialDirectory(filepath.Dir(path))
 		input.SetText(path)
 		showMetadata(path)
 		if output.Text() == "" || output.Text() == autoOutput {
@@ -229,10 +238,11 @@ func Run() error {
 		}
 	})
 	browseOutput.OnClicked(func() {
-		folder := qt.QFileDialog_GetExistingDirectory3(window, "Choose output folder", "")
+		folder := qt.QFileDialog_GetExistingDirectory3(window, "Choose output folder", initialDirectory)
 		if folder == "" {
 			return
 		}
+		rememberInitialDirectory(folder)
 		name := "annotated-image.fits"
 		if input.Text() != "" {
 			name = filepath.Base(annotator.DefaultOutputPath(input.Text()))
@@ -383,6 +393,15 @@ func selectedFontSize(value string) (int, error) {
 		return 34, nil
 	default:
 		return 0, fmt.Errorf("select a valid textbox font size: %q", value)
+	}
+}
+
+func textboxCornerOption(value string) string {
+	switch value {
+	case "bottom-right", "bottom-left", "top-right", "top-left":
+		return value
+	default:
+		return "bottom-right"
 	}
 }
 

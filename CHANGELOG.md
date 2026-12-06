@@ -1,9 +1,8 @@
 # Changelog
 
-Notable project changes are recorded here. There are no published version
-tags yet.
+Notable project changes are recorded here by release version.
 
-## Unreleased
+## 1.0.0-rc.1 - 2026-12-06
 
 ### Added
 
@@ -15,7 +14,7 @@ tags yet.
   prefill GUI fields and provide CLI defaults.
 - Location and processing fields, FITS/EXIF location detection, and OS-managed
   persistence for location, instrument, processing, author, copyright, and
-  font color and font size.
+  font color, font size, textbox position, and last-used file-dialog directory.
 - Small, Medium, Wide, and custom textbox width choices; presets are 10%, 20%,
   and 30% of image width, with Medium as the persisted default.
 - A fixed-size, system-themed GUI with grouped sections, standard action icons,
@@ -31,6 +30,7 @@ tags yet.
 - FITS support through CFITSIO and TIFF raster support.
 - Editable date/time, instrument, exposure, author, and copyright fields.
 - Adjustable textbox corner and font size.
+- The rendered copyright line now includes a leading `©` symbol.
 - Output-path validation that protects the input and refuses to overwrite an
   existing destination.
 - User and maintainer guides.

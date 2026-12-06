@@ -74,6 +74,17 @@ func TestTextboxWidthOptions(t *testing.T) {
 	}
 }
 
+func TestTextboxCornerPreference(t *testing.T) {
+	for _, value := range []string{"bottom-right", "bottom-left", "top-right", "top-left"} {
+		if got := textboxCornerOption(value); got != value {
+			t.Errorf("textboxCornerOption(%q) = %q, want %q", value, got, value)
+		}
+	}
+	if got := textboxCornerOption("invalid"); got != "bottom-right" {
+		t.Errorf("textboxCornerOption(invalid) = %q, want bottom-right", got)
+	}
+}
+
 func TestFontColorPreferenceRoundTrip(t *testing.T) {
 	want := color.NRGBA{R: 0x12, G: 0xAB, B: 0xCD, A: 0xEF}
 	encoded := formatFontColorPreference(want)
@@ -114,6 +125,8 @@ func TestQtSettingsRoundTrip(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.ini")
 	settings := qt.NewQSettings4(path, qt.QSettings__IniFormat)
 	writeSettingString(settings, "author", "A. Observer")
+	writeSettingString(settings, "textbox-corner", "top-left")
+	writeSettingString(settings, "initial-directory", filepath.Dir(path))
 	writeSettingInt(settings, "textbox-width-percent", 42)
 	settings.Sync()
 	if settings.Status() != qt.QSettings__NoError {
@@ -128,6 +141,12 @@ func TestQtSettingsRoundTrip(t *testing.T) {
 	}
 	if got := readSettingInt(settings, "textbox-width-percent", 20); got != 42 {
 		t.Errorf("readSettingInt(textbox-width-percent) = %d, want 42", got)
+	}
+	if got := readSettingString(settings, "textbox-corner", "bottom-right"); got != "top-left" {
+		t.Errorf("readSettingString(textbox-corner) = %q, want top-left", got)
+	}
+	if got := readSettingString(settings, "initial-directory", ""); got != filepath.Dir(path) {
+		t.Errorf("readSettingString(initial-directory) = %q, want %q", got, filepath.Dir(path))
 	}
 
 	for range 10 {

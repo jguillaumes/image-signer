@@ -74,12 +74,13 @@ TIFF/EXIF GPS coordinates. Processing has no reliable cross-format standard,
 so it remains user-entered.
 
 The GUI persists manually entered location, instrument, processing, author,
-copyright, font color, font size, and textbox width through Qt's `QSettings`
-API. Auto-filled metadata does not update these preferences. Qt chooses the
-per-user settings location for the current OS. `settings_bridge.cpp` performs
-string-key operations in C++ so each `QString` remains alive while `QSettings`
-uses it; MIQT's generated `QAnyStringView` convenience wrapper does not retain
-the temporary backing string.
+copyright, font color, font size, textbox width, textbox corner, and the
+last-used file-dialog directory through Qt's `QSettings` API. Auto-filled
+metadata does not update these preferences. Qt chooses the per-user settings
+location for the current OS. `settings_bridge.cpp` performs string-key
+operations in C++ so each `QString` remains alive while `QSettings` uses it;
+MIQT's generated `QAnyStringView` convenience wrapper does not retain the
+temporary backing string.
 
 The GUI presets are 18, 22, 26, 30, and 34 points (Small through Huge). The
 CLI defaults to 22; the renderer accepts sizes from 7 to 48. Textbox width

@@ -128,6 +128,10 @@ func imageFormat(path string) (string, error) {
 
 // metadataLines turns non-empty fields into the lines shown in the textbox.
 func metadataLines(metadata Metadata) []string {
+	copyright := strings.TrimSpace(metadata.Copyright)
+	if copyright != "" && !strings.HasPrefix(copyright, "©") {
+		copyright = "© " + copyright
+	}
 	fields := []struct {
 		label string
 		value string
@@ -138,7 +142,7 @@ func metadataLines(metadata Metadata) []string {
 		{"Exposure", metadata.Exposure},
 		{"Processing", metadata.Processing},
 		{"Author", metadata.Author},
-		{"Copyright", metadata.Copyright},
+		{"Copyright", copyright},
 	}
 	var lines []string
 	for _, field := range fields {
