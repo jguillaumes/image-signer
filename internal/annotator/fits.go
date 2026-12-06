@@ -2,6 +2,8 @@ package annotator
 
 /*
 // CFITSIO operations preserve the HDU structure when replacing image data.
+// The C helpers keep CFITSIO's pointer-based API on the C side; Go allocates
+// buffers and turns any returned status into a normal Go error.
 #cgo pkg-config: cfitsio
 #include <fitsio.h>
 #include <stdlib.h>
@@ -9,6 +11,7 @@ package annotator
 #include <string.h>
 
 static void image_signer_error(int status, char *message, size_t message_size) {
+	// Turn CFITSIO's numeric status into a message Go can return to the user.
 	if (status == 0) {
 		message[0] = '\0';
 		return;
@@ -21,6 +24,7 @@ static void image_signer_error(int status, char *message, size_t message_size) {
 static void image_signer_close(fitsfile *file, int *status) {
 	if (file == NULL)
 		return;
+	// Preserve the original failure, but report a close failure if there was none.
 	int close_status = 0;
 	fits_close_file(file, &close_status);
 	if (*status == 0)
@@ -28,6 +32,7 @@ static void image_signer_close(fitsfile *file, int *status) {
 }
 
 static int image_signer_info(const char *path, int *hdu_number, long *width, long *height, char *message, size_t message_size) {
+	// Use the first non-empty, two-dimensional image HDU for annotation.
 	fitsfile *file = NULL;
 	int status = 0;
 	if (fits_open_file(&file, path, READONLY, &status)) {
@@ -69,6 +74,7 @@ static int image_signer_info(const char *path, int *hdu_number, long *width, lon
 }
 
 static int image_signer_read(const char *path, int hdu_number, LONGLONG pixel_count, double *pixels, char *message, size_t message_size) {
+	// Read pixel values as doubles so the Go overlay can blend with any FITS numeric type.
 	fitsfile *file = NULL;
 	int status = 0;
 	int hdu_type = 0;
@@ -85,6 +91,7 @@ static int image_signer_read(const char *path, int hdu_number, LONGLONG pixel_co
 static void image_signer_read_string_key(fitsfile *file, const char *key, char *value, size_t value_size) {
 	if (value[0] != '\0')
 		return;
+	// Do not replace a value found earlier in another HDU.
 	int status = 0;
 	char key_value[FLEN_VALUE];
 	if (fits_read_key(file, TSTRING, key, key_value, NULL, &status) == 0)
@@ -96,6 +103,7 @@ static void image_signer_read_string_key(fitsfile *file, const char *key, char *
 static void image_signer_read_exposure_key(fitsfile *file, const char *key, char *value, size_t value_size) {
 	if (value[0] != '\0')
 		return;
+	// Exposure values are displayed as seconds, regardless of the source keyword.
 	int status = 0;
 	double seconds = 0;
 	if (fits_read_key(file, TDOUBLE, key, &seconds, NULL, &status) == 0)
@@ -124,6 +132,7 @@ static int image_signer_read_metadata(
 	char *copyright, size_t copyright_size,
 	char *message, size_t message_size
 ) {
+	// Search all headers. Each helper keeps the first matching keyword it finds.
 	fitsfile *file = NULL;
 	int status = 0;
 	if (fits_open_file(&file, path, READONLY, &status)) {
@@ -193,10 +202,12 @@ static int image_signer_read_metadata(
 }
 
 static int image_signer_write(const char *input, const char *output, int hdu_number, LONGLONG pixel_count, double *pixels, char *message, size_t message_size) {
+	// Copy every HDU, replace only the chosen image data, then update its checksum.
 	fitsfile *source = NULL;
 	fitsfile *result = NULL;
 	int status = 0;
 	int hdu_type = 0;
+	// CFITSIO's leading ! means overwrite the staged temporary file if it exists.
 	char *overwrite_path = malloc(strlen(output) + 2);
 	if (overwrite_path == NULL) {
 		snprintf(message, message_size, "out of memory");
@@ -232,6 +243,7 @@ import (
 	"unsafe"
 )
 
+// readFITSPixels locates a 2D image HDU and returns its pixels as a Go float64 slice.
 func readFITSPixels(path string) (int, int, int, []float64, error) {
 	cPath := C.CString(path)
 	defer C.free(unsafe.Pointer(cPath))
@@ -252,6 +264,8 @@ func readFITSPixels(path string) (int, int, int, []float64, error) {
 	return int(width), int(height), int(hduNumber), pixels, nil
 }
 
+// annotateFITS blends the overlay into one HDU, then copies the FITS file with
+// the updated pixels while preserving its other HDUs and headers.
 func annotateFITS(input, output string, cfg Config) error {
 	width, height, hduNumber, pixels, err := readFITSPixels(input)
 	if err != nil {
@@ -286,6 +300,7 @@ func annotateFITS(input, output string, cfg Config) error {
 	})
 }
 
+// readFITSMeta asks CFITSIO to collect supported values from the FITS headers.
 func readFITSMeta(path string) (Metadata, error) {
 	cPath := C.CString(path)
 	defer C.free(unsafe.Pointer(cPath))
@@ -318,6 +333,7 @@ func readFITSMeta(path string) (Metadata, error) {
 	}, nil
 }
 
+// maxInt returns the largest int so image dimensions can be checked before allocation.
 func maxInt() int {
 	return int(^uint(0) >> 1)
 }

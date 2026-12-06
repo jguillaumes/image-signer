@@ -1,3 +1,4 @@
+// Package annotator reads image metadata and writes annotated FITS or TIFF copies.
 package annotator
 
 import (
@@ -17,6 +18,7 @@ import (
 )
 
 // Metadata contains the optional values rendered in the textbox.
+// Empty values are skipped when the annotation is drawn.
 type Metadata struct {
 	DateTime   string
 	Location   string
@@ -29,19 +31,22 @@ type Metadata struct {
 
 // Config describes one annotation operation.
 type Config struct {
-	Input     string
-	Output    string
-	Corner    string
-	FontSize  int
-	FontColor color.Color
-	// BoxWidthPercent controls the maximum textbox width; zero selects the medium default.
+	Input  string // Source image path.
+	Output string // New image path; it must differ from Input.
+	Corner string // One of the four image corners.
+
+	FontSize  int         // Requested text size in points.
+	FontColor color.Color // Color used for the rendered text.
+	// BoxWidthPercent is the maximum textbox width as a percent of image width.
+	// Zero selects the Medium (20%) default.
 	BoxWidthPercent int
-	// Overwrite permits replacing Output but never allows editing Input in place.
+	// Overwrite permits replacing an existing Output, but never editing Input in place.
 	Overwrite bool
-	Metadata  Metadata
+	Metadata  Metadata // Values to print in the textbox.
 }
 
 // Annotate adds the configured metadata textbox and writes a new image file.
+// It validates paths and options before sending the image to its format writer.
 func Annotate(cfg Config) error {
 	if cfg.Input == "" || cfg.Output == "" {
 		return errors.New("both input and output paths are required")
@@ -72,6 +77,7 @@ func Annotate(cfg Config) error {
 	if _, err := os.Stat(input); err != nil {
 		return fmt.Errorf("read input: %w", err)
 	}
+	// Lstat also treats a dangling symlink as an existing destination.
 	if _, err := os.Lstat(output); err == nil && !cfg.Overwrite {
 		return fmt.Errorf("output already exists: %s", output)
 	} else if err != nil && !os.IsNotExist(err) {
@@ -90,6 +96,7 @@ func Annotate(cfg Config) error {
 		return errors.New("output must use the same image format as the input")
 	}
 
+	// Both writers use the same overlay builder but handle image pixels differently.
 	switch inputFormat {
 	case "tiff":
 		return annotateTIFF(input, output, cfg)
@@ -107,6 +114,7 @@ func DefaultOutputPath(input string) string {
 	return base + "_annotated" + ext
 }
 
+// imageFormat chooses a supported format from the file extension.
 func imageFormat(path string) (string, error) {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".tif", ".tiff":
@@ -118,7 +126,12 @@ func imageFormat(path string) (string, error) {
 	}
 }
 
+// metadataLines turns non-empty fields into the lines shown in the textbox.
 func metadataLines(metadata Metadata) []string {
+	copyright := strings.TrimSpace(metadata.Copyright)
+	if copyright != "" && !strings.HasPrefix(copyright, "©") {
+		copyright = "© " + copyright
+	}
 	fields := []struct {
 		label string
 		value string
@@ -129,7 +142,7 @@ func metadataLines(metadata Metadata) []string {
 		{"Exposure", metadata.Exposure},
 		{"Processing", metadata.Processing},
 		{"Author", metadata.Author},
-		{"Copyright", metadata.Copyright},
+		{"Copyright", copyright},
 	}
 	var lines []string
 	for _, field := range fields {
@@ -141,6 +154,9 @@ func metadataLines(metadata Metadata) []string {
 	return lines
 }
 
+// makeOverlay draws transparent text and returns its position within the image.
+// BoxWidthPercent limits line wrapping; the resulting box only uses as much
+// space as the text needs.
 func makeOverlay(width, height int, cfg Config) (*image.NRGBA, image.Rectangle, error) {
 	content := metadataLines(cfg.Metadata)
 	if len(content) == 0 {
@@ -160,6 +176,7 @@ func makeOverlay(width, height int, cfg Config) (*image.NRGBA, image.Rectangle, 
 	if boxWidthPercent == 0 {
 		boxWidthPercent = 20
 	}
+	// Reserve the image margin and text padding before wrapping any lines.
 	maxBoxWidth := min(availableWidth, width*boxWidthPercent/100)
 	maxWidth := maxBoxWidth - 2*padding
 	if maxWidth <= 0 {
@@ -221,6 +238,7 @@ func makeOverlay(width, height int, cfg Config) (*image.NRGBA, image.Rectangle, 
 	return nil, image.Rectangle{}, errors.New("textbox does not fit in the image, even at the minimum font size")
 }
 
+// wrapContent breaks fields into lines that fit maxWidth without merging fields.
 func wrapContent(face font.Face, content []string, maxWidth int) ([]string, error) {
 	var result []string
 	// Wrap each metadata field independently so field boundaries remain visible.
@@ -265,6 +283,7 @@ func wrapContent(face font.Face, content []string, maxWidth int) ([]string, erro
 	return result, nil
 }
 
+// splitLongWord handles values such as URLs that have no spaces to wrap at.
 func splitLongWord(face font.Face, text string, maxWidth int) []string {
 	var parts []string
 	var current string
@@ -283,6 +302,7 @@ func splitLongWord(face font.Face, text string, maxWidth int) []string {
 	return parts
 }
 
+// blendFitPixels paints the overlay into scalar FITS data using text luminance.
 func blendFitPixels(pixels []float64, width, height int, overlay *image.NRGBA, bounds image.Rectangle) error {
 	minimum, maximum := math.Inf(1), math.Inf(-1)
 	for _, value := range pixels {

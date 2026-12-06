@@ -10,6 +10,8 @@ import (
 	"golang.org/x/image/tiff"
 )
 
+// annotateTIFF decodes the TIFF, draws the transparent overlay, and saves a
+// new TIFF. The source raster is copied before drawing so the input stays intact.
 func annotateTIFF(input, output string, cfg Config) error {
 	file, err := os.Open(input)
 	if err != nil {
@@ -51,7 +53,9 @@ func annotateTIFF(input, output string, cfg Config) error {
 	})
 }
 
-// writeNewOutput stages output beside its destination and replaces it only when requested.
+// writeNewOutput writes to a temporary file beside the destination, then publishes
+// it only after encoding succeeds. A hard link prevents accidental replacement
+// when overwrite is false; explicit overwrites use rename instead.
 func writeNewOutput(output string, overwrite bool, write func(temporaryPath string) error) error {
 	directory := filepath.Dir(output)
 	temporary, err := os.CreateTemp(directory, ".image-signer-*")

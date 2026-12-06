@@ -1,3 +1,4 @@
+// Package main starts the Image Signer GUI or command-line program.
 package main
 
 import (
@@ -14,6 +15,7 @@ import (
 )
 
 func main() {
+	// Running with no arguments, or with "gui", opens the desktop application.
 	if len(os.Args) == 1 || (len(os.Args) > 1 && os.Args[1] == "gui") {
 		if err := gui.Run(); err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -51,6 +53,8 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+	// Use image metadata as defaults. Values explicitly passed on the command
+	// line take priority; date/time also falls back to the current local time.
 	if *dateTime == "" {
 		*dateTime = detected.DateTime
 		if *dateTime == "" {
@@ -84,6 +88,7 @@ func main() {
 		*output = annotator.DefaultOutputPath(*input)
 	}
 
+	// A zero width percentage uses the annotator's Medium (20%) default.
 	err = annotator.Annotate(annotator.Config{
 		Input:     *input,
 		Output:    *output,
@@ -108,6 +113,7 @@ func main() {
 	fmt.Printf("Created %s\n", *output)
 }
 
+// parseFontColor converts a CLI #RRGGBB value into an opaque RGB color.
 func parseFontColor(value string) (color.NRGBA, error) {
 	if len(value) != 7 || value[0] != '#' {
 		return color.NRGBA{}, fmt.Errorf("invalid font color %q: expected #RRGGBB", value)

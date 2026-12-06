@@ -2,7 +2,11 @@ package gui
 
 import (
 	"image/color"
+	"path/filepath"
+	"runtime"
 	"testing"
+
+	qt "github.com/mappu/miqt/qt6"
 )
 
 func TestFontSizeOptions(t *testing.T) {
@@ -70,6 +74,17 @@ func TestTextboxWidthOptions(t *testing.T) {
 	}
 }
 
+func TestTextboxCornerPreference(t *testing.T) {
+	for _, value := range []string{"bottom-right", "bottom-left", "top-right", "top-left"} {
+		if got := textboxCornerOption(value); got != value {
+			t.Errorf("textboxCornerOption(%q) = %q, want %q", value, got, value)
+		}
+	}
+	if got := textboxCornerOption("invalid"); got != "bottom-right" {
+		t.Errorf("textboxCornerOption(invalid) = %q, want bottom-right", got)
+	}
+}
+
 func TestFontColorPreferenceRoundTrip(t *testing.T) {
 	want := color.NRGBA{R: 0x12, G: 0xAB, B: 0xCD, A: 0xEF}
 	encoded := formatFontColorPreference(want)
@@ -82,6 +97,62 @@ func TestFontColorPreferenceRoundTrip(t *testing.T) {
 	}
 	if got != want {
 		t.Fatalf("parseFontColorPreference() = %#v, want %#v", got, want)
+	}
+}
+
+func TestUpdateAutoValue(t *testing.T) {
+	tests := []struct {
+		name     string
+		current  string
+		previous string
+		detected string
+		want     string
+	}{
+		{name: "fill empty field", detected: "new value", want: "new value"},
+		{name: "refresh previous detection", current: "old value", previous: "old value", detected: "new value", want: "new value"},
+		{name: "preserve user edit", current: "manual value", previous: "old value", detected: "new value", want: "manual value"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := updateAutoValue(test.current, test.previous, test.detected); got != test.want {
+				t.Errorf("updateAutoValue() = %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
+func TestQtSettingsRoundTrip(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.ini")
+	settings := qt.NewQSettings4(path, qt.QSettings__IniFormat)
+	writeSettingString(settings, "author", "A. Observer")
+	writeSettingString(settings, "textbox-corner", "top-left")
+	writeSettingString(settings, "initial-directory", filepath.Dir(path))
+	writeSettingInt(settings, "textbox-width-percent", 42)
+	settings.Sync()
+	if settings.Status() != qt.QSettings__NoError {
+		t.Fatalf("sync settings status = %d, want no error", settings.Status())
+	}
+	settings.Delete()
+
+	settings = qt.NewQSettings4(path, qt.QSettings__IniFormat)
+	defer settings.Delete()
+	if got := readSettingString(settings, "author", ""); got != "A. Observer" {
+		t.Errorf("readSettingString(author) = %q, want A. Observer", got)
+	}
+	if got := readSettingInt(settings, "textbox-width-percent", 20); got != 42 {
+		t.Errorf("readSettingInt(textbox-width-percent) = %d, want 42", got)
+	}
+	if got := readSettingString(settings, "textbox-corner", "bottom-right"); got != "top-left" {
+		t.Errorf("readSettingString(textbox-corner) = %q, want top-left", got)
+	}
+	if got := readSettingString(settings, "initial-directory", ""); got != filepath.Dir(path) {
+		t.Errorf("readSettingString(initial-directory) = %q, want %q", got, filepath.Dir(path))
+	}
+
+	for range 10 {
+		readSettingString(settings, "author", "")
+		readSettingInt(settings, "textbox-width-percent", 20)
+		runtime.GC()
 	}
 }
 
