@@ -37,6 +37,22 @@ Format-specific code is in `fits.go` and `tiff.go`; the TIFF metadata parser
 is in `tiff_metadata.go`. FITS uses cgo to call CFITSIO, so `fits.go` also
 shows how Go values and errors cross that boundary.
 
+## Qt Widgets prototype
+
+`cmd/qt-prototype` is a separate Go module containing a visual Qt Widgets
+mockup of the main form. It demonstrates platform-styled controls and native
+file, color, and custom-width dialogs, but its Create button does not process
+images. Keeping it in a nested module prevents Qt and MIQT from becoming
+requirements for the main application or its normal test suite.
+
+Install Qt 6 with its Widgets development files and make them visible to
+`pkg-config`, then run the prototype from its directory:
+
+```sh
+cd cmd/qt-prototype
+go run .
+```
+
 ## Build and verification
 
 Run these commands from the module root:
