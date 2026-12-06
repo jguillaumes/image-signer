@@ -21,9 +21,11 @@ The textbox can include:
 - Copyright
 
 Empty fields are omitted. The textbox can be placed in any image corner and
-its font size and font color can be adjusted. The textbox background is fully
-transparent, so only the text is drawn over the image. Long values wrap to fit.
-The GUI shows the selected font color as a swatch.
+its font size, font color, and maximum width can be adjusted. The GUI offers
+Small (10%), Medium (20%), Wide (30%), and Custom width choices. Custom accepts
+any whole percentage from 1 to 100; Medium is the default. The textbox
+background is fully transparent, so only the text is drawn over the image.
+Long values wrap to fit. The GUI shows the selected font color as a swatch.
 
 When you select an input, Image Signer tries to fill these fields from its
 metadata. FITS keywords include `DATE-OBS`, observatory/site names or
@@ -34,8 +36,10 @@ metadata stay empty, except date/time falls back to the current time. You can
 edit any detected value.
 For CLI use, explicitly supplied options take precedence over file metadata.
 The GUI remembers your location, instrument, processing, author, copyright,
-font color, and font size using Fyne's platform-managed application
-preferences. Metadata auto-filled from an image is not saved as a preference.
+font color, font size, and textbox width using Fyne's platform-managed
+application preferences. Metadata auto-filled from an image is not saved as
+a preference. The CLI uses the Medium (20%) textbox width.
+The desktop window has a fixed size, with scrollable content when needed.
 
 ## Requirements
 
@@ -66,7 +70,7 @@ You can also run `go run ./cmd/image-signer gui`.
 2. Choose where to save the annotated copy. By default, the app suggests a
    filename with `_annotated` added before the extension.
 3. Enter any metadata fields you want to display.
-4. Choose the textbox corner and font size.
+4. Choose the textbox corner, width, and font size.
 5. Select **Create annotated copy**.
 
 The app reports an error if the input cannot be read, the output path is

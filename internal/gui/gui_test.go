@@ -30,6 +30,46 @@ func TestFontSizeOptions(t *testing.T) {
 	}
 }
 
+func TestTextboxWidthOptions(t *testing.T) {
+	tests := []struct {
+		percent int
+		label   string
+	}{
+		{percent: 10, label: "Small (10%)"},
+		{percent: 20, label: "Medium (20%)"},
+		{percent: 30, label: "Wide (30%)"},
+	}
+	for _, test := range tests {
+		if got := textboxWidthOption(test.percent); got != test.label {
+			t.Errorf("textboxWidthOption(%d) = %q, want %q", test.percent, got, test.label)
+		}
+		got, err := selectedTextboxWidthPercent(test.label)
+		if err != nil {
+			t.Fatalf("selectedTextboxWidthPercent(%q): %v", test.label, err)
+		}
+		if got != test.percent {
+			t.Errorf("selectedTextboxWidthPercent(%q) = %d, want %d", test.label, got, test.percent)
+		}
+	}
+	if got := textboxWidthOption(0); got != "Medium (20%)" {
+		t.Errorf("default textbox width option = %q, want Medium (20%%)", got)
+	}
+	if got := textboxWidthOption(42); got != "Custom (42%)" {
+		t.Errorf("custom textbox width option = %q, want Custom (42%%)", got)
+	}
+	if got, err := selectedTextboxWidthPercent("Custom (42%)"); err != nil || got != 42 {
+		t.Errorf("selectedTextboxWidthPercent(Custom (42%%)) = %d, %v; want 42, nil", got, err)
+	}
+	if got := textboxWidthOptions(42); len(got) != 5 || got[3] != "Custom (42%)" || got[4] != "Custom..." {
+		t.Errorf("textboxWidthOptions(42) = %v, want custom value and option", got)
+	}
+	for _, invalid := range []string{"Custom (0%)", "Custom (101%)", "Custom (abc%)", "Custom..."} {
+		if _, err := selectedTextboxWidthPercent(invalid); err == nil {
+			t.Errorf("selectedTextboxWidthPercent(%q) succeeded, want error", invalid)
+		}
+	}
+}
+
 func TestFontColorPreferenceRoundTrip(t *testing.T) {
 	want := color.NRGBA{R: 0x12, G: 0xAB, B: 0xCD, A: 0xEF}
 	encoded := formatFontColorPreference(want)

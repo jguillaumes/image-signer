@@ -89,6 +89,37 @@ func TestMetadataLinesIncludesLocationAndProcessing(t *testing.T) {
 	}
 }
 
+func TestMakeOverlayRespectsWidthPercent(t *testing.T) {
+	widths := make([]int, 0, 3)
+	for _, percent := range []int{10, 17, 20, 30} {
+		_, bounds, err := makeOverlay(1000, 1000, Config{
+			Corner: "bottom-right", FontSize: 11, BoxWidthPercent: percent,
+			Metadata: Metadata{Author: strings.Repeat("W", 1000)},
+		})
+		if err != nil {
+			t.Fatalf("makeOverlay at %d%%: %v", percent, err)
+		}
+		if bounds.Dx() > 1000*percent/100 {
+			t.Errorf("textbox width at %d%% = %d, exceeds %d", percent, bounds.Dx(), 1000*percent/100)
+		}
+		widths = append(widths, bounds.Dx())
+	}
+	if !(widths[0] < widths[1] && widths[1] < widths[2] && widths[2] < widths[3]) {
+		t.Errorf("textbox widths for 10%%, 17%%, 20%%, and 30%% = %v, want increasing widths", widths)
+	}
+
+	_, defaultBounds, err := makeOverlay(1000, 1000, Config{
+		Corner: "bottom-right", FontSize: 11,
+		Metadata: Metadata{Author: strings.Repeat("W", 1000)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if defaultBounds.Dx() != widths[2] {
+		t.Errorf("default textbox width = %d, medium width = %d", defaultBounds.Dx(), widths[2])
+	}
+}
+
 func TestAnnotateTIFFCreatesSameFormatCopy(t *testing.T) {
 	directory := t.TempDir()
 	input := filepath.Join(directory, "source.tif")

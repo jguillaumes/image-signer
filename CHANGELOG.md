@@ -14,6 +14,10 @@ tags yet.
 - Location and processing fields, FITS/EXIF location detection, and OS-managed
   persistence for location, instrument, processing, author, copyright, and
   font color and font size.
+- Small, Medium, Wide, and custom textbox width choices; presets are 10%, 20%,
+  and 30% of image width, with Medium as the persisted default.
+- A fixed-size, system-themed GUI with grouped sections, standard action icons,
+  and reduced interface text size.
 - Transparent textbox backgrounds and selectable font color in the GUI and
   CLI, defaulting to white; the GUI previews the color with a swatch.
 - Larger textbox font presets: Small now uses the former Medium size, and

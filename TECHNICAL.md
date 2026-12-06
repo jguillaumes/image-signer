@@ -63,15 +63,22 @@ TIFF/EXIF GPS coordinates. Processing has no reliable cross-format standard,
 so it remains user-entered.
 
 The GUI persists manually entered location, instrument, processing, author,
-copyright, font color, and font size through Fyne's `App.Preferences` API.
-Auto-filled metadata does not update these preferences. Fyne manages the
-per-user storage location for the current OS; do not hard-code a preferences
-path in the application.
+copyright, font color, font size, and textbox width through Fyne's
+`App.Preferences` API. Auto-filled metadata does not update these preferences.
+Fyne manages the per-user storage location for the current OS; do not
+hard-code a preferences path in the application.
 
 The GUI presets are 18, 22, 26, 30, and 34 points (Small through Huge). The
-CLI defaults to 22; the renderer accepts sizes from 7 to 48.
+CLI defaults to 22; the renderer accepts sizes from 7 to 48. Textbox width
+limits line wrapping to 10%, 20%, or 30% of the image width, or a custom
+percentage from 1 to 100; the default is 20%.
 The default font color is white. The GUI uses Fyne's color picker, and the CLI
 accepts a six-digit `#RRGGBB` color.
+
+The GUI uses a fixed 720x620 window with padded, scrollable content and the
+system-aware Fyne default theme at a reduced scale. Action buttons use standard
+theme icons. Fyne draws its cross-platform controls rather than using native
+widgets from each operating system.
 
 ### FITS implementation
 

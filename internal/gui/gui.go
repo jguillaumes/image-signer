@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"fyne.io/fyne/v2"
@@ -14,6 +15,7 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/storage"
+	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
 	"image-signer/internal/annotator"
@@ -22,9 +24,10 @@ import (
 // Run starts the native Image Signer window and blocks until it closes.
 func Run() error {
 	application := app.NewWithID("dev.imagesigner.app")
+	application.Settings().SetTheme(compactTheme{Theme: theme.DefaultTheme()})
 	preferences := application.Preferences()
 	window := application.NewWindow("Image Signer")
-	window.Resize(fyne.NewSize(640, 560))
+	window.Resize(fyne.NewSize(720, 620))
 
 	input := widget.NewEntry()
 	input.SetPlaceHolder("Select a FITS or TIFF image")
@@ -94,6 +97,62 @@ func Run() error {
 		}
 		preferences.SetInt("font-size", size)
 	}
+	widthPercent := preferences.IntWithFallback("textbox-width-percent", 20)
+	if widthPercent < 1 || widthPercent > 100 {
+		widthPercent = 20
+	}
+	textboxWidth := widget.NewSelect(textboxWidthOptions(widthPercent), nil)
+	textboxWidth.SetSelected(textboxWidthOption(widthPercent))
+	preferences.SetInt("textbox-width-percent", widthPercent)
+	settingWidthSelection := false
+	setWidthSelection := func() {
+		settingWidthSelection = true
+		textboxWidth.Options = textboxWidthOptions(widthPercent)
+		textboxWidth.SetSelected(textboxWidthOption(widthPercent))
+		textboxWidth.Refresh()
+		settingWidthSelection = false
+	}
+	textboxWidth.OnChanged = func(value string) {
+		if settingWidthSelection {
+			return
+		}
+		if value == "Custom..." {
+			entry := widget.NewEntry()
+			entry.SetText(strconv.Itoa(widthPercent))
+			entry.SetPlaceHolder("1-100")
+			customDialog := dialog.NewForm(
+				"Custom textbox width", "Apply", "Cancel",
+				[]*widget.FormItem{widget.NewFormItem("Percent of image width", entry)},
+				func(confirmed bool) {
+					if !confirmed {
+						setWidthSelection()
+						return
+					}
+					percent, err := parseCustomTextboxWidthPercent(entry.Text)
+					if err != nil {
+						dialog.ShowError(err, window)
+						setWidthSelection()
+						return
+					}
+					widthPercent = percent
+					preferences.SetInt("textbox-width-percent", widthPercent)
+					setWidthSelection()
+				},
+				window,
+			)
+			customDialog.Show()
+			return
+		}
+		percent, err := selectedTextboxWidthPercent(value)
+		if err != nil {
+			dialog.ShowError(err, window)
+			setWidthSelection()
+			return
+		}
+		widthPercent = percent
+		preferences.SetInt("textbox-width-percent", percent)
+		setWidthSelection()
+	}
 	fontColorValue := preferences.StringWithFallback("font-color", "#FFFFFFFF")
 	preferredFontColor, err := parseFontColorPreference(fontColorValue)
 	if err != nil {
@@ -104,7 +163,7 @@ func Run() error {
 	fontSwatch.SetMinSize(fyne.NewSize(36, 24))
 	fontSwatch.StrokeColor = color.Gray{Y: 128}
 	fontSwatch.StrokeWidth = 1
-	chooseFontColor := widget.NewButton("Choose...", func() {
+	chooseFontColor := widget.NewButtonWithIcon("Choose...", theme.ColorPaletteIcon(), func() {
 		picker := dialog.NewColorPicker("Choose font color", "Select the textbox font color.", func(selected color.Color) {
 			fontColor = selected
 			preferences.SetString("font-color", formatFontColorPreference(selected))
@@ -117,7 +176,7 @@ func Run() error {
 	})
 	autoOutput := ""
 
-	browseInput := widget.NewButton("Browse...", func() {
+	browseInput := widget.NewButtonWithIcon("Browse...", theme.FolderOpenIcon(), func() {
 		fileDialog := dialog.NewFileOpen(func(reader fyne.URIReadCloser, err error) {
 			if err != nil {
 				dialog.ShowError(err, window)
@@ -159,7 +218,7 @@ func Run() error {
 		fileDialog.SetFilter(storage.NewExtensionFileFilter([]string{".fits", ".fit", ".fts", ".tif", ".tiff"}))
 		fileDialog.Show()
 	})
-	browseOutput := widget.NewButton("Choose folder...", func() {
+	browseOutput := widget.NewButtonWithIcon("Choose folder...", theme.FolderIcon(), func() {
 		fileDialog := dialog.NewFolderOpen(func(folder fyne.ListableURI, err error) {
 			if err != nil {
 				dialog.ShowError(err, window)
@@ -184,12 +243,13 @@ func Run() error {
 			return
 		}
 		cfg := annotator.Config{
-			Input:     input.Text,
-			Output:    output.Text,
-			Corner:    corner.Selected,
-			FontSize:  size,
-			FontColor: fontColor,
-			Overwrite: overwrite,
+			Input:           input.Text,
+			Output:          output.Text,
+			Corner:          corner.Selected,
+			FontSize:        size,
+			FontColor:       fontColor,
+			BoxWidthPercent: widthPercent,
+			Overwrite:       overwrite,
 			Metadata: annotator.Metadata{
 				DateTime:   dateTime.Text,
 				Location:   location.Text,
@@ -215,7 +275,7 @@ func Run() error {
 			})
 		}()
 	}
-	create = widget.NewButton("Create annotated copy", func() {
+	create = widget.NewButtonWithIcon("Create annotated copy", theme.DocumentSaveIcon(), func() {
 		if output.Text == "" && input.Text != "" {
 			autoOutput = annotator.DefaultOutputPath(input.Text)
 			output.SetText(autoOutput)
@@ -244,6 +304,7 @@ func Run() error {
 		}
 		createAnnotatedCopy(false)
 	})
+	create.Importance = widget.HighImportance
 
 	field := func(label string, control fyne.CanvasObject) fyne.CanvasObject {
 		return container.NewBorder(nil, nil, widget.NewLabel(label), nil, control)
@@ -266,21 +327,29 @@ func Run() error {
 			field("Textbox corner", corner),
 			field("Font size", fontSize),
 		),
-		field("Font color", container.NewHBox(fontSwatch, chooseFontColor)),
+		container.NewGridWithColumns(2,
+			field("Textbox width", textboxWidth),
+			field("Font color", container.NewHBox(fontSwatch, chooseFontColor)),
+		),
 	)
 	inputRow := container.NewBorder(nil, nil, nil, browseInput, input)
 	outputRow := container.NewBorder(nil, nil, nil, browseOutput, output)
 	content := container.NewVBox(
 		widget.NewLabelWithStyle("Create an annotated copy of a FITS or TIFF image.", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
+		widget.NewSeparator(),
+		widget.NewLabelWithStyle("Image files", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
 		widget.NewForm(
 			widget.NewFormItem("Input image", inputRow),
 			widget.NewFormItem("Output copy", outputRow),
 		),
+		widget.NewSeparator(),
+		widget.NewLabelWithStyle("Annotation", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
 		form,
 		create,
 		status,
 	)
-	window.SetContent(container.NewScroll(content))
+	window.SetContent(container.NewScroll(container.NewPadded(content)))
+	window.SetFixedSize(true)
 	window.ShowAndRun()
 	return nil
 }
@@ -324,6 +393,59 @@ func fontSizeOption(size int) string {
 	}
 }
 
+func selectedTextboxWidthPercent(value string) (int, error) {
+	switch value {
+	case "Small (10%)":
+		return 10, nil
+	case "Medium (20%)":
+		return 20, nil
+	case "Wide (30%)":
+		return 30, nil
+	default:
+		if strings.HasPrefix(value, "Custom (") && strings.HasSuffix(value, "%)") {
+			percent := strings.TrimSuffix(strings.TrimPrefix(value, "Custom ("), "%)")
+			return parseCustomTextboxWidthPercent(percent)
+		}
+		return 0, fmt.Errorf("select a valid textbox width: %q", value)
+	}
+}
+
+func textboxWidthOption(percent int) string {
+	switch percent {
+	case 10:
+		return "Small (10%)"
+	case 20:
+		return "Medium (20%)"
+	case 30:
+		return "Wide (30%)"
+	default:
+		if percent >= 1 && percent <= 100 {
+			return fmt.Sprintf("Custom (%d%%)", percent)
+		}
+		return "Medium (20%)"
+	}
+}
+
+func textboxWidthOptions(percent int) []string {
+	options := []string{"Small (10%)", "Medium (20%)", "Wide (30%)"}
+	selected := textboxWidthOption(percent)
+	if strings.HasPrefix(selected, "Custom (") {
+		options = append(options, selected)
+	}
+	return append(options, "Custom...")
+}
+
+func parseCustomTextboxWidthPercent(value string) (int, error) {
+	percent, err := strconv.Atoi(strings.TrimSpace(value))
+	if err != nil {
+		return 0, fmt.Errorf("invalid custom textbox width %q: enter a whole number from 1 to 100", value)
+	}
+	if percent < 1 || percent > 100 {
+		return 0, fmt.Errorf("custom textbox width must be between 1 and 100 percent, got %d", percent)
+	}
+	return percent, nil
+}
+
 func parseFontColorPreference(value string) (color.NRGBA, error) {
 	if len(value) != 9 || value[0] != '#' {
 		return color.NRGBA{}, fmt.Errorf("invalid font color %q: expected #RRGGBBAA", value)
@@ -343,4 +465,12 @@ func parseFontColorPreference(value string) (color.NRGBA, error) {
 func formatFontColorPreference(value color.Color) string {
 	rgba := color.NRGBAModel.Convert(value).(color.NRGBA)
 	return fmt.Sprintf("#%02X%02X%02X%02X", rgba.R, rgba.G, rgba.B, rgba.A)
+}
+
+type compactTheme struct {
+	fyne.Theme
+}
+
+func (t compactTheme) Size(name fyne.ThemeSizeName) float32 {
+	return t.Theme.Size(name) * 0.9
 }

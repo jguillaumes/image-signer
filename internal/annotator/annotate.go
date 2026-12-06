@@ -34,6 +34,8 @@ type Config struct {
 	Corner    string
 	FontSize  int
 	FontColor color.Color
+	// BoxWidthPercent controls the maximum textbox width; zero selects the medium default.
+	BoxWidthPercent int
 	// Overwrite permits replacing Output but never allows editing Input in place.
 	Overwrite bool
 	Metadata  Metadata
@@ -46,6 +48,9 @@ func Annotate(cfg Config) error {
 	}
 	if cfg.FontSize < 7 || cfg.FontSize > 48 {
 		return errors.New("font size must be between 7 and 48")
+	}
+	if cfg.BoxWidthPercent < 0 || cfg.BoxWidthPercent > 100 {
+		return errors.New("textbox width must be between 1 and 100 percent")
 	}
 	switch cfg.Corner {
 	case "top-left", "top-right", "bottom-left", "bottom-right":
@@ -142,16 +147,24 @@ func makeOverlay(width, height int, cfg Config) (*image.NRGBA, image.Rectangle, 
 		return nil, image.Rectangle{}, errors.New("enter at least one metadata field")
 	}
 	const margin, padding = 8, 6
-	availableWidth := width - 2*margin - 2*padding
+	availableWidth := width - 2*margin
 	availableHeight := height - 2*margin
-	if availableWidth <= 0 || availableHeight <= 0 {
+	if availableWidth <= 2*padding || availableHeight <= 0 {
 		return nil, image.Rectangle{}, errors.New("image is too small for a textbox")
 	}
 	fontColor := cfg.FontColor
 	if fontColor == nil {
 		fontColor = color.White
 	}
-	maxWidth := min(availableWidth, max(120, min(480, width/3)))
+	boxWidthPercent := cfg.BoxWidthPercent
+	if boxWidthPercent == 0 {
+		boxWidthPercent = 20
+	}
+	maxBoxWidth := min(availableWidth, width*boxWidthPercent/100)
+	maxWidth := maxBoxWidth - 2*padding
+	if maxWidth <= 0 {
+		return nil, image.Rectangle{}, errors.New("image is too small for the selected textbox width")
+	}
 	typeface, err := opentype.Parse(goregular.TTF)
 	if err != nil {
 		return nil, image.Rectangle{}, fmt.Errorf("parse textbox font: %w", err)
@@ -182,7 +195,7 @@ func makeOverlay(width, height int, cfg Config) (*image.NRGBA, image.Rectangle, 
 		}
 		boxWidth := textWidth + 2*padding
 		boxHeight := textHeight + 2*padding
-		if boxWidth <= availableWidth && boxHeight <= availableHeight {
+		if boxWidth <= maxBoxWidth && boxHeight <= availableHeight {
 			overlay := image.NewNRGBA(image.Rect(0, 0, boxWidth, boxHeight))
 			drawer := font.Drawer{Dst: overlay, Src: image.NewUniform(fontColor), Face: face}
 			y := padding + metrics.Ascent.Ceil()
