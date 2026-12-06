@@ -46,11 +46,27 @@ Launch the GUI with `go run ./cmd/image-signer` or inspect CLI options with
 ## Processing flow
 
 1. The command or GUI builds an `annotator.Config`.
-2. `Annotate` validates required paths, font size, corner, path distinction,
+2. `ReadMetadata` best-effort reads known metadata from the input; GUI values
+   that have been manually changed are preserved, and explicit CLI values win.
+3. `Annotate` validates required paths, font size, corner, path distinction,
    output nonexistence, and matching input/output formats.
-3. `makeOverlay` creates the semi-transparent dark panel and text. It wraps
-   long lines and reduces the requested font size down to 7 if required.
-4. The format-specific writer renders the overlay and publishes a new file.
+4. `makeOverlay` creates transparent pixels with only the colored glyphs. It
+   wraps long lines and reduces the requested font size down to 7 if required.
+5. The format-specific writer renders the overlay and publishes a new file.
+
+`metadata.go` selects the metadata reader based on file extension. FITS values
+are read from common header keywords and aliases. `tiff_metadata.go` reads the
+classic TIFF IFD and EXIF tags directly, including rational exposure values;
+it bounds directory sizes and file offsets before reading tag values.
+
+The GUI persists instrument, author, copyright, and font size through Fyne's
+`App.Preferences` API. Fyne manages the per-user storage location for the
+current OS; do not hard-code a preferences path in the application.
+
+The GUI presets are 18, 22, 26, 30, and 34 points (Small through Huge). The
+CLI defaults to 22; the renderer accepts sizes from 7 to 48.
+The default font color is white. The GUI uses Fyne's color picker, and the CLI
+accepts a six-digit `#RRGGBB` color.
 
 ### FITS implementation
 
@@ -60,6 +76,8 @@ values, copies the FITS file, replaces the selected image data, and updates
 that HDU's checksum. Pixel coordinate conversion accounts for FITS row order
 when mapping the top-down textbox raster to the FITS image.
 
+FITS stores scalar pixels, so RGB font colors are converted to luminance for
+the visible annotation. The transparent overlay does not paint a background.
 The visible annotation necessarily changes scientific pixel values. CFITSIO
 converts values to and from the original HDU representation when reading and
 writing; preserve the untouched input for quantitative use.
@@ -67,7 +85,8 @@ writing; preserve the untouched input for quantitative use.
 ### TIFF implementation
 
 `tiff.go` decodes the TIFF raster using Go's image package, composites the
-textbox, and encodes a new TIFF using Deflate compression. The current writer
+transparent text overlay, and encodes a new TIFF using Deflate compression.
+The TIFF output retains the chosen RGB font color. The current writer
 does not preserve metadata tags or source compression choices.
 
 ### Output safety
@@ -94,6 +113,7 @@ explicitly addressed.
 ## Known limitations
 
 - Only the first non-empty 2D FITS image HDU is annotated.
+- Metadata extraction handles classic TIFF, not BigTIFF.
 - FITS annotations modify image pixels; they are not metadata-only overlays.
 - TIFF ancillary tags and original compression settings are not retained.
 - Fyne and cgo make builds dependent on native platform tooling and libraries.

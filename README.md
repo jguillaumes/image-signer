@@ -19,7 +19,18 @@ The textbox can include:
 - Copyright
 
 Empty fields are omitted. The textbox can be placed in any image corner and
-its font size can be adjusted. Long values wrap to fit within the textbox.
+its font size and font color can be adjusted. The textbox background is fully
+transparent, so only the text is drawn over the image. Long values wrap to fit.
+The GUI shows the selected font color as a swatch.
+
+When you select an input, Image Signer tries to fill these fields from its
+metadata. FITS keywords include `DATE-OBS`, `INSTRUME`, `EXPTIME`, and
+`OBSERVER`; TIFF/EXIF tags include date/time, camera make/model, exposure,
+artist, and copyright. Fields without matching metadata stay empty, except
+date/time falls back to the current time. You can edit any detected value.
+For CLI use, explicitly supplied options take precedence over file metadata.
+The GUI remembers your instrument, author, copyright, and font size between
+launches using Fyne's platform-managed application preferences.
 
 ## Requirements
 
@@ -69,7 +80,8 @@ go run ./cmd/image-signer \
   -author "A. Observer" \
   -copyright "Copyright 2026 A. Observer" \
   -corner bottom-right \
-  -font-size 11
+  -font-size 22 \
+  -font-color "#FFD700"
 ```
 
 Without `-output`, the result is written beside the input as
@@ -82,31 +94,40 @@ Run `go run ./cmd/image-signer -h` to see all options:
 | --- | --- | --- |
 | `-input` | — | Input FITS or TIFF path (required) |
 | `-output` | `<input>_annotated` | Output path; extension must match the input format |
-| `-datetime` | Current local date and time | Text for the date/time field |
+| `-datetime` | Image metadata, then current local date/time | Text for the date/time field |
 | `-instrument` | Empty | Text for the instrument field |
 | `-exposure` | Empty | Text for the exposure field |
 | `-author` | Empty | Text for the author field |
 | `-copyright` | Empty | Text for the copyright field |
 | `-corner` | `bottom-right` | One of `top-left`, `top-right`, `bottom-left`, `bottom-right` |
-| `-font-size` | `11` | Requested font size from 7 to 24; it may be reduced to fit |
+| `-font-size` | `22` | Requested font size from 7 to 48; it may be reduced to fit |
+| `-font-color` | `#FFFFFF` | Text color as a six-digit `#RRGGBB` value |
+
+The GUI presets are **Small (18)**, **Medium (22)**, **Large (26)**,
+**Extra large (30)**, and **Huge (34)**. Small now uses the previous Medium
+size, while the default selection is the larger Medium preset.
 
 ## Supported image behavior
 
 ### FITS
 
 The first non-empty 2D image HDU is annotated. Pixel values are modified to
-render the dark textbox and white text. Other HDUs and their headers are
-copied; the modified HDU checksum is updated. Higher-dimensional images are
-not annotated.
+render the selected font color as grayscale text; FITS image data is scalar
+and cannot retain RGB color. The textbox background is transparent. Other
+HDUs and their headers are copied; the modified HDU checksum is updated.
+Higher-dimensional images are not annotated. Metadata is read from FITS
+keywords, with common aliases accepted for date, exposure, observer, and
+telescope.
 
 The FITS HDU is read and written through CFITSIO. Keep an untouched source
 copy if the pixel values are important to your analysis.
 
 ### TIFF
 
-The decoded raster is annotated and saved as TIFF. Image dimensions and the
-visible image are retained, but ancillary TIFF tags and the original
-compression settings are not currently preserved.
+The decoded raster is annotated with transparent background and selected
+font color, then saved as TIFF. Image dimensions and the visible image are
+retained, but ancillary TIFF tags and the original compression settings are
+not currently preserved. Metadata is read from classic TIFF/EXIF tags.
 
 ## Troubleshooting
 

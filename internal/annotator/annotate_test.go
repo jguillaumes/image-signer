@@ -18,9 +18,10 @@ import (
 
 func TestMakeOverlayPlacesTextboxInSelectedCorner(t *testing.T) {
 	cfg := Config{
-		Corner:   "bottom-right",
-		FontSize: 11,
-		Metadata: Metadata{Author: "A. Observer"},
+		Corner:    "bottom-right",
+		FontSize:  11,
+		FontColor: color.NRGBA{R: 255, A: 255},
+		Metadata:  Metadata{Author: "A. Observer"},
 	}
 	overlay, bounds, err := makeOverlay(400, 240, cfg)
 	if err != nil {
@@ -31,6 +32,47 @@ func TestMakeOverlayPlacesTextboxInSelectedCorner(t *testing.T) {
 	}
 	if overlay.Bounds().Dx() != bounds.Dx() || overlay.Bounds().Dy() != bounds.Dy() {
 		t.Fatalf("overlay dimensions do not match placement: overlay=%v bounds=%v", overlay.Bounds(), bounds)
+	}
+	if overlay.NRGBAAt(0, 0).A != 0 {
+		t.Fatal("textbox background should be fully transparent")
+	}
+	foundColoredGlyph := false
+	for y := 0; y < overlay.Bounds().Dy(); y++ {
+		for x := 0; x < overlay.Bounds().Dx(); x++ {
+			pixel := overlay.NRGBAAt(x, y)
+			if pixel.A > 0 && pixel.R > 0 && pixel.G == 0 && pixel.B == 0 {
+				foundColoredGlyph = true
+				break
+			}
+		}
+	}
+	if !foundColoredGlyph {
+		t.Fatal("expected rendered text to use the configured font color")
+	}
+
+	defaultOverlay, _, err := makeOverlay(400, 240, Config{
+		Corner: "bottom-right", FontSize: 11, Metadata: Metadata{Author: "A. Observer"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	foundWhiteGlyph := false
+	for y := 0; y < defaultOverlay.Bounds().Dy(); y++ {
+		for x := 0; x < defaultOverlay.Bounds().Dx(); x++ {
+			pixel := defaultOverlay.NRGBAAt(x, y)
+			if pixel.A > 0 {
+				foundWhiteGlyph = pixel.R == 255 && pixel.G == 255 && pixel.B == 255
+				if foundWhiteGlyph {
+					break
+				}
+			}
+		}
+		if foundWhiteGlyph {
+			break
+		}
+	}
+	if !foundWhiteGlyph {
+		t.Fatal("default font color should be white")
 	}
 	if len(metadataLines(Metadata{})) != 0 {
 		t.Fatal("empty metadata should not produce textbox content")
@@ -89,10 +131,32 @@ func TestAnnotateTIFFCreatesSameFormatCopy(t *testing.T) {
 	if annotated.Bounds() != source.Bounds() {
 		t.Fatalf("output dimensions changed: got %v, want %v", annotated.Bounds(), source.Bounds())
 	}
-	gotR, gotG, gotB, gotA := annotated.At(200, 130).RGBA()
-	wantR, wantG, wantB, wantA := source.At(200, 130).RGBA()
-	if gotR == wantR && gotG == wantG && gotB == wantB && gotA == wantA {
+	foundChangedPixel := false
+	for y := source.Bounds().Min.Y; y < source.Bounds().Max.Y && !foundChangedPixel; y++ {
+		for x := source.Bounds().Min.X; x < source.Bounds().Max.X; x++ {
+			gotR, gotG, gotB, gotA := annotated.At(x, y).RGBA()
+			wantR, wantG, wantB, wantA := source.At(x, y).RGBA()
+			if gotR != wantR || gotG != wantG || gotB != wantB || gotA != wantA {
+				foundChangedPixel = true
+				break
+			}
+		}
+	}
+	if !foundChangedPixel {
 		t.Fatal("expected annotation pixels to differ from the input")
+	}
+}
+
+func TestBlendFITSPixelsUsesFontLuminance(t *testing.T) {
+	pixels := []float64{0, 100}
+	overlay := image.NewNRGBA(image.Rect(0, 0, 1, 1))
+	overlay.SetNRGBA(0, 0, color.NRGBA{R: 255, A: 255})
+
+	if err := blendFitPixels(pixels, 2, 1, overlay, image.Rect(0, 0, 1, 1)); err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(pixels[0]-21.26) > 0.01 {
+		t.Fatalf("red text should map to luminance in FITS data, got %f", pixels[0])
 	}
 }
 
@@ -171,6 +235,11 @@ func writeTestFITS(t *testing.T, path string, width, height int) {
 		fmt.Sprintf("%-8s= %20d", "NAXIS", 2),
 		fmt.Sprintf("%-8s= %20d", "NAXIS1", width),
 		fmt.Sprintf("%-8s= %20d", "NAXIS2", height),
+		fmt.Sprintf("%-8s= '%s'", "DATE-OBS", "2025-01-02T03:04:05"),
+		fmt.Sprintf("%-8s= '%s'", "INSTRUME", "Test Camera"),
+		fmt.Sprintf("%-8s= %20s", "EXPTIME", "30.0"),
+		fmt.Sprintf("%-8s= '%s'", "OBSERVER", "Test Observer"),
+		fmt.Sprintf("%-8s= '%s'", "COPYRIGHT", "Copyright 2025"),
 		fmt.Sprintf("%-8s", "END"),
 	}
 	var data bytes.Buffer

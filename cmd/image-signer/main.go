@@ -3,8 +3,10 @@ package main
 import (
 	"flag"
 	"fmt"
+	"image/color"
 	"os"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"image-signer/internal/annotator"
@@ -23,13 +25,14 @@ func main() {
 	flags := flag.NewFlagSet("image-signer", flag.ExitOnError)
 	input := flags.String("input", "", "input FITS or TIFF image")
 	output := flags.String("output", "", "output path (defaults to <input>_annotated)")
-	dateTime := flags.String("datetime", time.Now().Format("2006-01-02 15:04:05"), "date and time to display")
+	dateTime := flags.String("datetime", "", "date and time to display (defaults to image metadata or current time)")
 	instrument := flags.String("instrument", "", "instrument name")
 	exposure := flags.String("exposure", "", "exposure duration")
 	author := flags.String("author", "", "author name")
 	copyright := flags.String("copyright", "", "copyright text")
 	corner := flags.String("corner", "bottom-right", "textbox corner: top-left, top-right, bottom-left, bottom-right")
-	fontSize := flags.Int("font-size", 11, "textbox font size (7–24)")
+	fontSize := flags.Int("font-size", 22, "textbox font size (7–48)")
+	fontColorHex := flags.String("font-color", "#FFFFFF", "textbox font color in #RRGGBB format")
 	flags.Usage = func() {
 		fmt.Fprintf(flags.Output(), "Usage: %s [flags]\n       %s gui\n\n", filepath.Base(os.Args[0]), filepath.Base(os.Args[0]))
 		flags.PrintDefaults()
@@ -40,15 +43,44 @@ func main() {
 		flags.Usage()
 		os.Exit(2)
 	}
+	detected, err := annotator.ReadMetadata(*input)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	if *dateTime == "" {
+		*dateTime = detected.DateTime
+		if *dateTime == "" {
+			*dateTime = time.Now().Format("2006-01-02 15:04:05")
+		}
+	}
+	if *instrument == "" {
+		*instrument = detected.Instrument
+	}
+	if *exposure == "" {
+		*exposure = detected.Exposure
+	}
+	if *author == "" {
+		*author = detected.Author
+	}
+	if *copyright == "" {
+		*copyright = detected.Copyright
+	}
+	fontColor, err := parseFontColor(*fontColorHex)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
 	if *output == "" {
 		*output = annotator.DefaultOutputPath(*input)
 	}
 
-	err := annotator.Annotate(annotator.Config{
-		Input:    *input,
-		Output:   *output,
-		Corner:   *corner,
-		FontSize: *fontSize,
+	err = annotator.Annotate(annotator.Config{
+		Input:     *input,
+		Output:    *output,
+		Corner:    *corner,
+		FontSize:  *fontSize,
+		FontColor: fontColor,
 		Metadata: annotator.Metadata{
 			DateTime:   *dateTime,
 			Instrument: *instrument,
@@ -62,4 +94,20 @@ func main() {
 		os.Exit(1)
 	}
 	fmt.Printf("Created %s\n", *output)
+}
+
+func parseFontColor(value string) (color.NRGBA, error) {
+	if len(value) != 7 || value[0] != '#' {
+		return color.NRGBA{}, fmt.Errorf("invalid font color %q: expected #RRGGBB", value)
+	}
+	rgb, err := strconv.ParseUint(value[1:], 16, 24)
+	if err != nil {
+		return color.NRGBA{}, fmt.Errorf("invalid font color %q: expected #RRGGBB", value)
+	}
+	return color.NRGBA{
+		R: uint8(rgb >> 16),
+		G: uint8(rgb >> 8),
+		B: uint8(rgb),
+		A: 255,
+	}, nil
 }

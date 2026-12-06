@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"image"
 	"image/color"
-	"image/draw"
 	"math"
 	"os"
 	"path/filepath"
@@ -28,11 +27,12 @@ type Metadata struct {
 
 // Config describes one annotation operation.
 type Config struct {
-	Input    string
-	Output   string
-	Corner   string
-	FontSize int
-	Metadata Metadata
+	Input     string
+	Output    string
+	Corner    string
+	FontSize  int
+	FontColor color.Color
+	Metadata  Metadata
 }
 
 // Annotate adds the configured metadata textbox and writes a new image file.
@@ -40,8 +40,8 @@ func Annotate(cfg Config) error {
 	if cfg.Input == "" || cfg.Output == "" {
 		return errors.New("both input and output paths are required")
 	}
-	if cfg.FontSize < 7 || cfg.FontSize > 24 {
-		return errors.New("font size must be between 7 and 24")
+	if cfg.FontSize < 7 || cfg.FontSize > 48 {
+		return errors.New("font size must be between 7 and 48")
 	}
 	switch cfg.Corner {
 	case "top-left", "top-right", "bottom-left", "bottom-right":
@@ -141,6 +141,10 @@ func makeOverlay(width, height int, cfg Config) (*image.NRGBA, image.Rectangle, 
 	if availableWidth <= 0 || availableHeight <= 0 {
 		return nil, image.Rectangle{}, errors.New("image is too small for a textbox")
 	}
+	fontColor := cfg.FontColor
+	if fontColor == nil {
+		fontColor = color.White
+	}
 	maxWidth := min(availableWidth, max(120, min(480, width/3)))
 	typeface, err := opentype.Parse(goregular.TTF)
 	if err != nil {
@@ -174,8 +178,7 @@ func makeOverlay(width, height int, cfg Config) (*image.NRGBA, image.Rectangle, 
 		boxHeight := textHeight + 2*padding
 		if boxWidth <= availableWidth && boxHeight <= availableHeight {
 			overlay := image.NewNRGBA(image.Rect(0, 0, boxWidth, boxHeight))
-			draw.Draw(overlay, overlay.Bounds(), &image.Uniform{C: color.NRGBA{R: 0, G: 0, B: 0, A: 190}}, image.Point{}, draw.Src)
-			drawer := font.Drawer{Dst: overlay, Src: image.White, Face: face}
+			drawer := font.Drawer{Dst: overlay, Src: image.NewUniform(fontColor), Face: face}
 			y := padding + metrics.Ascent.Ceil()
 			for _, line := range lines {
 				drawer.Dot = fixed.P(padding, y)
@@ -284,7 +287,8 @@ func blendFitPixels(pixels []float64, width, height int, overlay *image.NRGBA, b
 			fitsX := bounds.Min.X + ox
 			index := fitsY*width + fitsX
 			alpha := float64(pixel.A) / 255
-			brightness := float64(pixel.R) / 255
+			// FITS stores scalar pixels, so colored text is represented by its luminance.
+			brightness := (0.2126*float64(pixel.R) + 0.7152*float64(pixel.G) + 0.0722*float64(pixel.B)) / 255
 			target := minimum + brightness*(maximum-minimum)
 			if math.IsNaN(pixels[index]) || math.IsInf(pixels[index], 0) {
 				pixels[index] = target

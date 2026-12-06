@@ -2,11 +2,13 @@ package gui
 
 import (
 	"fmt"
+	"image/color"
 	"path/filepath"
 	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/storage"
@@ -18,6 +20,7 @@ import (
 // Run starts the native Image Signer window and blocks until it closes.
 func Run() error {
 	application := app.NewWithID("dev.imagesigner.app")
+	preferences := application.Preferences()
 	window := application.NewWindow("Image Signer")
 	window.Resize(fyne.NewSize(640, 580))
 
@@ -28,15 +31,57 @@ func Run() error {
 
 	dateTime := widget.NewEntry()
 	dateTime.SetText(time.Now().Format("2006-01-02 15:04:05"))
+	autoMetadata := annotator.Metadata{DateTime: dateTime.Text}
 	instrument := widget.NewEntry()
+	instrument.SetText(preferences.String("instrument"))
+	instrument.OnChanged = func(value string) {
+		preferences.SetString("instrument", value)
+	}
 	exposure := widget.NewEntry()
 	author := widget.NewEntry()
+	author.SetText(preferences.String("author"))
+	author.OnChanged = func(value string) {
+		preferences.SetString("author", value)
+	}
 	copyright := widget.NewEntry()
+	copyright.SetText(preferences.String("copyright"))
+	copyright.OnChanged = func(value string) {
+		preferences.SetString("copyright", value)
+	}
 
 	corner := widget.NewSelect([]string{"bottom-right", "bottom-left", "top-right", "top-left"}, nil)
 	corner.SetSelected("bottom-right")
-	fontSize := widget.NewSelect([]string{"Small (9)", "Medium (11)", "Large (14)"}, nil)
-	fontSize.SetSelected("Medium (11)")
+	fontSize := widget.NewSelect([]string{
+		"Small (18)", "Medium (22)", "Large (26)", "Extra large (30)", "Huge (34)",
+	}, nil)
+	fontSize.SetSelected(fontSizeOption(preferences.IntWithFallback("font-size", 22)))
+	selectedSize, err := selectedFontSize(fontSize.Selected)
+	if err != nil {
+		return fmt.Errorf("load preferred font size: %w", err)
+	}
+	preferences.SetInt("font-size", selectedSize)
+	fontSize.OnChanged = func(value string) {
+		size, err := selectedFontSize(value)
+		if err != nil {
+			dialog.ShowError(err, window)
+			return
+		}
+		preferences.SetInt("font-size", size)
+	}
+	fontColor := color.Color(color.White)
+	fontSwatch := canvas.NewRectangle(fontColor)
+	fontSwatch.SetMinSize(fyne.NewSize(36, 24))
+	fontSwatch.StrokeColor = color.Gray{Y: 128}
+	fontSwatch.StrokeWidth = 1
+	chooseFontColor := widget.NewButton("Choose...", func() {
+		picker := dialog.NewColorPicker("Choose font color", "Select the textbox font color.", func(selected color.Color) {
+			fontColor = selected
+			fontSwatch.FillColor = selected
+			fontSwatch.Refresh()
+		}, window)
+		picker.SetColor(fontColor)
+		picker.Show()
+	})
 	autoOutput := ""
 
 	browseInput := widget.NewButton("Browse...", func() {
@@ -54,6 +99,21 @@ func Run() error {
 				return
 			}
 			input.SetText(path)
+			detected, err := annotator.ReadMetadata(path)
+			if err != nil {
+				dialog.ShowError(err, window)
+				detected = annotator.Metadata{}
+			}
+			if detected.DateTime == "" {
+				detected.DateTime = time.Now().Format("2006-01-02 15:04:05")
+			}
+			autoMetadata = annotator.Metadata{
+				DateTime:   updateAutoValue(dateTime, autoMetadata.DateTime, detected.DateTime),
+				Instrument: updateAutoValue(instrument, autoMetadata.Instrument, detected.Instrument),
+				Exposure:   updateAutoValue(exposure, autoMetadata.Exposure, detected.Exposure),
+				Author:     updateAutoValue(author, autoMetadata.Author, detected.Author),
+				Copyright:  updateAutoValue(copyright, autoMetadata.Copyright, detected.Copyright),
+			}
 			if output.Text == "" || output.Text == autoOutput {
 				autoOutput = annotator.DefaultOutputPath(path)
 				output.SetText(autoOutput)
@@ -90,10 +150,11 @@ func Run() error {
 			output.SetText(autoOutput)
 		}
 		err = annotator.Annotate(annotator.Config{
-			Input:    input.Text,
-			Output:   output.Text,
-			Corner:   corner.Selected,
-			FontSize: size,
+			Input:     input.Text,
+			Output:    output.Text,
+			Corner:    corner.Selected,
+			FontSize:  size,
+			FontColor: fontColor,
 			Metadata: annotator.Metadata{
 				DateTime:   dateTime.Text,
 				Instrument: instrument.Text,
@@ -118,6 +179,7 @@ func Run() error {
 		widget.NewFormItem("Copyright", copyright),
 		widget.NewFormItem("Textbox corner", corner),
 		widget.NewFormItem("Font size", fontSize),
+		widget.NewFormItem("Font color", container.NewHBox(fontSwatch, chooseFontColor)),
 	)
 	inputRow := container.NewBorder(nil, nil, nil, browseInput, input)
 	outputRow := container.NewBorder(nil, nil, nil, browseOutput, output)
@@ -135,15 +197,41 @@ func Run() error {
 	return nil
 }
 
+func updateAutoValue(entry *widget.Entry, previous, detected string) string {
+	if entry.Text == "" || entry.Text == previous {
+		entry.SetText(detected)
+	}
+	return detected
+}
+
 func selectedFontSize(value string) (int, error) {
 	switch value {
-	case "Small (9)":
-		return 9, nil
-	case "Medium (11)":
-		return 11, nil
-	case "Large (14)":
-		return 14, nil
+	case "Small (18)":
+		return 18, nil
+	case "Medium (22)":
+		return 22, nil
+	case "Large (26)":
+		return 26, nil
+	case "Extra large (30)":
+		return 30, nil
+	case "Huge (34)":
+		return 34, nil
 	default:
 		return 0, fmt.Errorf("select a valid textbox font size: %q", value)
+	}
+}
+
+func fontSizeOption(size int) string {
+	switch size {
+	case 18:
+		return "Small (18)"
+	case 26:
+		return "Large (26)"
+	case 30:
+		return "Extra large (30)"
+	case 34:
+		return "Huge (34)"
+	default:
+		return "Medium (22)"
 	}
 }

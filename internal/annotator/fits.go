@@ -82,6 +82,82 @@ static int image_signer_read(const char *path, int hdu_number, LONGLONG pixel_co
 	return status;
 }
 
+static void image_signer_read_string_key(fitsfile *file, const char *key, char *value, size_t value_size) {
+	if (value[0] != '\0')
+		return;
+	int status = 0;
+	char key_value[FLEN_VALUE];
+	if (fits_read_key(file, TSTRING, key, key_value, NULL, &status) == 0)
+		snprintf(value, value_size, "%s", key_value);
+	else
+		fits_clear_errmsg();
+}
+
+static void image_signer_read_exposure_key(fitsfile *file, const char *key, char *value, size_t value_size) {
+	if (value[0] != '\0')
+		return;
+	int status = 0;
+	double seconds = 0;
+	if (fits_read_key(file, TDOUBLE, key, &seconds, NULL, &status) == 0)
+		snprintf(value, value_size, "%.6g s", seconds);
+	else
+		fits_clear_errmsg();
+}
+
+static int image_signer_read_metadata(
+	const char *path,
+	char *date_time, size_t date_time_size,
+	char *instrument, size_t instrument_size,
+	char *exposure, size_t exposure_size,
+	char *author, size_t author_size,
+	char *copyright, size_t copyright_size,
+	char *message, size_t message_size
+) {
+	fitsfile *file = NULL;
+	int status = 0;
+	if (fits_open_file(&file, path, READONLY, &status)) {
+		image_signer_error(status, message, message_size);
+		return status;
+	}
+
+	int hdu_count = 0;
+	fits_get_num_hdus(file, &hdu_count, &status);
+	char date_obs[FLEN_VALUE] = {0};
+	char date[FLEN_VALUE] = {0};
+	char instrument_name[FLEN_VALUE] = {0};
+	char telescope[FLEN_VALUE] = {0};
+	char exposure_time[FLEN_VALUE] = {0};
+	char exposure_fallback[FLEN_VALUE] = {0};
+	char observer[FLEN_VALUE] = {0};
+	char author_name[FLEN_VALUE] = {0};
+	char copyright_text[FLEN_VALUE] = {0};
+	for (int hdu = 1; status == 0 && hdu <= hdu_count; hdu++) {
+		int hdu_type = 0;
+		fits_movabs_hdu(file, hdu, &hdu_type, &status);
+		if (status != 0)
+			break;
+		image_signer_read_string_key(file, "DATE-OBS", date_obs, sizeof(date_obs));
+		image_signer_read_string_key(file, "DATE", date, sizeof(date));
+		image_signer_read_string_key(file, "INSTRUME", instrument_name, sizeof(instrument_name));
+		image_signer_read_string_key(file, "TELESCOP", telescope, sizeof(telescope));
+		image_signer_read_exposure_key(file, "EXPTIME", exposure_time, sizeof(exposure_time));
+		image_signer_read_exposure_key(file, "EXPOSURE", exposure_fallback, sizeof(exposure_fallback));
+		image_signer_read_string_key(file, "OBSERVER", observer, sizeof(observer));
+		image_signer_read_string_key(file, "AUTHOR", author_name, sizeof(author_name));
+		image_signer_read_string_key(file, "COPYRIGHT", copyright_text, sizeof(copyright_text));
+	}
+	image_signer_close(file, &status);
+	if (status == 0) {
+		snprintf(date_time, date_time_size, "%s", date_obs[0] != '\0' ? date_obs : date);
+		snprintf(instrument, instrument_size, "%s", instrument_name[0] != '\0' ? instrument_name : telescope);
+		snprintf(exposure, exposure_size, "%s", exposure_time[0] != '\0' ? exposure_time : exposure_fallback);
+		snprintf(author, author_size, "%s", observer[0] != '\0' ? observer : author_name);
+		snprintf(copyright, copyright_size, "%s", copyright_text);
+	}
+	image_signer_error(status, message, message_size);
+	return status;
+}
+
 static int image_signer_write(const char *input, const char *output, int hdu_number, LONGLONG pixel_count, double *pixels, char *message, size_t message_size) {
 	fitsfile *source = NULL;
 	fitsfile *result = NULL;
@@ -118,6 +194,7 @@ import "C"
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"unsafe"
 )
 
@@ -173,6 +250,35 @@ func annotateFITS(input, output string, cfg Config) error {
 		}
 		return nil
 	})
+}
+
+func readFITSMeta(path string) (Metadata, error) {
+	cPath := C.CString(path)
+	defer C.free(unsafe.Pointer(cPath))
+	dateTime := make([]C.char, 256)
+	instrument := make([]C.char, 256)
+	exposure := make([]C.char, 256)
+	author := make([]C.char, 256)
+	copyright := make([]C.char, 256)
+	message := make([]C.char, 256)
+	if status := C.image_signer_read_metadata(
+		cPath,
+		&dateTime[0], C.size_t(len(dateTime)),
+		&instrument[0], C.size_t(len(instrument)),
+		&exposure[0], C.size_t(len(exposure)),
+		&author[0], C.size_t(len(author)),
+		&copyright[0], C.size_t(len(copyright)),
+		&message[0], C.size_t(len(message)),
+	); status != 0 {
+		return Metadata{}, fmt.Errorf("read FITS metadata: %s", C.GoString(&message[0]))
+	}
+	return Metadata{
+		DateTime:   strings.TrimSpace(C.GoString(&dateTime[0])),
+		Instrument: strings.TrimSpace(C.GoString(&instrument[0])),
+		Exposure:   strings.TrimSpace(C.GoString(&exposure[0])),
+		Author:     strings.TrimSpace(C.GoString(&author[0])),
+		Copyright:  strings.TrimSpace(C.GoString(&copyright[0])),
+	}, nil
 }
 
 func maxInt() int {

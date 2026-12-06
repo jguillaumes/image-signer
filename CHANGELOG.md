@@ -7,6 +7,14 @@ tags yet.
 
 ### Added
 
+- Best-effort metadata detection from FITS headers and TIFF/EXIF tags to
+  prefill GUI fields and provide CLI defaults.
+- OS-managed persistence for GUI instrument, author, copyright, and font size
+  preferences.
+- Transparent textbox backgrounds and selectable font color in the GUI and
+  CLI, defaulting to white; the GUI previews the color with a swatch.
+- Larger textbox font presets: Small now uses the former Medium size, and
+  Extra large and Huge options are available.
 - Native desktop GUI and command-line interface for creating annotated image
   copies.
 - FITS support through CFITSIO and TIFF raster support.
