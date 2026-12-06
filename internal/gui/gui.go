@@ -1,4 +1,4 @@
-// Package gui builds the desktop window and connects its controls to annotator.
+// Package gui builds the Qt desktop window and connects it to annotator.
 package gui
 
 import (
@@ -10,369 +10,362 @@ import (
 	"strings"
 	"time"
 
-	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/app"
-	"fyne.io/fyne/v2/canvas"
-	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
-	"fyne.io/fyne/v2/storage"
-	"fyne.io/fyne/v2/theme"
-	"fyne.io/fyne/v2/widget"
+	qt "github.com/mappu/miqt/qt6"
 
 	"image-signer/internal/annotator"
 )
 
-// Run builds the Image Signer window and runs Fyne's event loop until it closes.
+// Run builds the Image Signer window and runs Qt's event loop until it closes.
 func Run() error {
-	application := app.NewWithID("dev.imagesigner.app")
-	// Keep Fyne's normal platform-aware colors while slightly reducing UI sizes.
-	application.Settings().SetTheme(compactTheme{Theme: theme.DefaultTheme()})
-	preferences := application.Preferences()
-	window := application.NewWindow("Image Signer")
-	window.Resize(fyne.NewSize(720, 620))
+	qt.NewQApplication([]string{os.Args[0]})
+	settings := qt.NewQSettings7("ImageSigner", "ImageSigner")
+	defer settings.Delete()
 
-	input := widget.NewEntry()
-	input.SetPlaceHolder("Select a FITS or TIFF image")
-	output := widget.NewEntry()
-	output.SetPlaceHolder("Annotated copy path")
+	window := qt.NewQWidget2()
+	window.SetWindowTitle("Image Signer")
+	window.SetFixedSize2(700, 620)
+	root := qt.NewQVBoxLayout(window)
+	root.SetContentsMargins(12, 12, 12, 12)
+	root.SetSpacing(6)
 
-	dateTime := widget.NewEntry()
-	dateTime.SetText(time.Now().Format("2006-01-02 15:04:05"))
-	autoMetadata := annotator.Metadata{DateTime: dateTime.Text}
-	// Metadata-filled text should not overwrite the user's saved preferences.
-	updatingFromMetadata := false
-	instrument := widget.NewEntry()
-	instrument.SetText(preferences.String("instrument"))
-	instrument.OnChanged = func(value string) {
-		if !updatingFromMetadata {
-			preferences.SetString("instrument", value)
-		}
-	}
-	exposure := widget.NewEntry()
-	location := widget.NewEntry()
-	location.SetText(preferences.String("location"))
-	location.OnChanged = func(value string) {
-		if !updatingFromMetadata {
-			preferences.SetString("location", value)
-		}
-	}
-	processing := widget.NewMultiLineEntry()
-	processing.Wrapping = fyne.TextWrapWord
-	processing.SetMinRowsVisible(4)
-	processing.SetPlaceHolder("Describe processing, calibration, or workflow")
-	processing.SetText(preferences.String("processing"))
-	processing.OnChanged = func(value string) {
-		if !updatingFromMetadata {
-			preferences.SetString("processing", value)
-		}
-	}
-	author := widget.NewEntry()
-	author.SetText(preferences.String("author"))
-	author.OnChanged = func(value string) {
-		if !updatingFromMetadata {
-			preferences.SetString("author", value)
-		}
-	}
-	copyright := widget.NewEntry()
-	copyright.SetText(preferences.String("copyright"))
-	copyright.OnChanged = func(value string) {
-		if !updatingFromMetadata {
-			preferences.SetString("copyright", value)
-		}
-	}
+	title := qt.NewQLabel3("Add a technical and authorial textbox to a FITS or TIFF image.")
+	root.AddWidget(title.QWidget)
 
-	corner := widget.NewSelect([]string{"bottom-right", "bottom-left", "top-right", "top-left"}, nil)
-	corner.SetSelected("bottom-right")
-	fontSize := widget.NewSelect([]string{
+	input := qt.NewQLineEdit2()
+	input.SetPlaceholderText("Select a FITS or TIFF image")
+	output := qt.NewQLineEdit2()
+	output.SetPlaceholderText("Annotated copy path")
+
+	fileGroup := qt.NewQGroupBox4("Image files", window)
+	fileForm := qt.NewQFormLayout(fileGroup.QWidget)
+	inputRow := qt.NewQHBoxLayout2()
+	browseInput := qt.NewQPushButton3("Browse...")
+	inputRow.AddWidget(input.QWidget)
+	inputRow.AddWidget(browseInput.QWidget)
+	fileForm.AddRow4("Input image", inputRow.QLayout)
+	outputRow := qt.NewQHBoxLayout2()
+	browseOutput := qt.NewQPushButton3("Choose folder...")
+	outputRow.AddWidget(output.QWidget)
+	outputRow.AddWidget(browseOutput.QWidget)
+	fileForm.AddRow4("Output copy", outputRow.QLayout)
+	root.AddWidget(fileGroup.QWidget)
+
+	dateTime := qt.NewQLineEdit3(time.Now().Format("2006-01-02 15:04:05"))
+	location := qt.NewQLineEdit3(readSettingString(settings, "location", ""))
+	instrument := qt.NewQLineEdit3(readSettingString(settings, "instrument", ""))
+	exposure := qt.NewQLineEdit2()
+	processing := qt.NewQPlainTextEdit3(readSettingString(settings, "processing", ""))
+	processing.SetPlaceholderText("Describe processing, calibration, or workflow")
+	processing.SetFixedHeight(58)
+	author := qt.NewQLineEdit3(readSettingString(settings, "author", ""))
+	copyright := qt.NewQLineEdit3(readSettingString(settings, "copyright", ""))
+
+	corner := qt.NewQComboBox2()
+	corner.AddItems([]string{"bottom-right", "bottom-left", "top-right", "top-left"})
+	corner.SetCurrentText("bottom-right")
+	fontSize := qt.NewQComboBox2()
+	fontSize.AddItems([]string{
 		"Small (18)", "Medium (22)", "Large (26)", "Extra large (30)", "Huge (34)",
-	}, nil)
-	fontSize.SetSelected(fontSizeOption(preferences.IntWithFallback("font-size", 22)))
-	selectedSize, err := selectedFontSize(fontSize.Selected)
-	if err != nil {
-		return fmt.Errorf("load preferred font size: %w", err)
-	}
-	preferences.SetInt("font-size", selectedSize)
-	fontSize.OnChanged = func(value string) {
-		size, err := selectedFontSize(value)
-		if err != nil {
-			dialog.ShowError(err, window)
-			return
-		}
-		preferences.SetInt("font-size", size)
-	}
-	// The stored percentage drives rendering; labels are only for the select menu.
-	widthPercent := preferences.IntWithFallback("textbox-width-percent", 20)
+	})
+	fontSize.SetCurrentText(fontSizeOption(readSettingInt(settings, "font-size", 22)))
+	widthPercent := readSettingInt(settings, "textbox-width-percent", 20)
 	if widthPercent < 1 || widthPercent > 100 {
 		widthPercent = 20
 	}
-	textboxWidth := widget.NewSelect(textboxWidthOptions(widthPercent), nil)
-	textboxWidth.SetSelected(textboxWidthOption(widthPercent))
-	preferences.SetInt("textbox-width-percent", widthPercent)
-	settingWidthSelection := false
-	// Rebuild the menu after a choice so a custom value stays visible as "Custom (n%)".
-	setWidthSelection := func() {
-		settingWidthSelection = true
-		textboxWidth.Options = textboxWidthOptions(widthPercent)
-		textboxWidth.SetSelected(textboxWidthOption(widthPercent))
-		textboxWidth.Refresh()
-		settingWidthSelection = false
+	textboxWidth := qt.NewQComboBox2()
+	setWidthOptions := func() {
+		textboxWidth.Clear()
+		textboxWidth.AddItems(textboxWidthOptions(widthPercent))
+		textboxWidth.SetCurrentText(textboxWidthOption(widthPercent))
 	}
-	textboxWidth.OnChanged = func(value string) {
-		if settingWidthSelection {
-			return
-		}
-		if value == "Custom..." {
-			entry := widget.NewEntry()
-			entry.SetText(strconv.Itoa(widthPercent))
-			entry.SetPlaceHolder("1-100")
-			// A dialog keeps the extra number field out of the main form until needed.
-			customDialog := dialog.NewForm(
-				"Custom textbox width", "Apply", "Cancel",
-				[]*widget.FormItem{widget.NewFormItem("Percent of image width", entry)},
-				func(confirmed bool) {
-					if !confirmed {
-						setWidthSelection()
-						return
-					}
-					percent, err := parseCustomTextboxWidthPercent(entry.Text)
-					if err != nil {
-						dialog.ShowError(err, window)
-						setWidthSelection()
-						return
-					}
-					widthPercent = percent
-					preferences.SetInt("textbox-width-percent", widthPercent)
-					setWidthSelection()
-				},
-				window,
-			)
-			customDialog.Show()
-			return
-		}
-		percent, err := selectedTextboxWidthPercent(value)
-		if err != nil {
-			dialog.ShowError(err, window)
-			setWidthSelection()
-			return
-		}
-		widthPercent = percent
-		preferences.SetInt("textbox-width-percent", percent)
-		setWidthSelection()
-	}
-	fontColorValue := preferences.StringWithFallback("font-color", "#FFFFFFFF")
-	preferredFontColor, err := parseFontColorPreference(fontColorValue)
+	setWidthOptions()
+
+	fontColorValue := readSettingString(settings, "font-color", "#FFFFFFFF")
+	fontColor, err := parseFontColorPreference(fontColorValue)
 	if err != nil {
 		return fmt.Errorf("load preferred font color: %w", err)
 	}
-	fontColor := color.Color(preferredFontColor)
-	fontSwatch := canvas.NewRectangle(fontColor)
-	fontSwatch.SetMinSize(fyne.NewSize(36, 24))
-	fontSwatch.StrokeColor = color.Gray{Y: 128}
-	fontSwatch.StrokeWidth = 1
-	chooseFontColor := widget.NewButtonWithIcon("Choose...", theme.ColorPaletteIcon(), func() {
-		picker := dialog.NewColorPicker("Choose font color", "Select the textbox font color.", func(selected color.Color) {
-			fontColor = selected
-			preferences.SetString("font-color", formatFontColorPreference(selected))
-			fontSwatch.FillColor = selected
-			fontSwatch.Refresh()
-		}, window)
-		picker.Advanced = true
-		picker.SetColor(fontColor)
-		picker.Show()
-	})
+	fontSwatch := qt.NewQLabel3("")
+	fontSwatch.SetFixedSize2(32, 22)
+	setFontColorSwatch(fontSwatch, fontColor)
+	chooseFontColor := qt.NewQPushButton3("Choose...")
+
+	annotationGroup := qt.NewQGroupBox4("Annotation", window)
+	grid := qt.NewQGridLayout(annotationGroup.QWidget)
+	grid.SetColumnStretch(1, 1)
+	grid.SetColumnStretch(3, 1)
+	addPair(grid, 0, "Date/time", dateTime.QWidget, "Location", location.QWidget)
+	addPair(grid, 1, "Instrument", instrument.QWidget, "Exposure", exposure.QWidget)
+	grid.AddWidget2(qt.NewQLabel3("Processing").QWidget, 2, 0)
+	grid.AddWidget3(processing.QWidget, 2, 1, 1, 3)
+	addPair(grid, 3, "Author", author.QWidget, "Copyright", copyright.QWidget)
+	addPair(grid, 4, "Textbox corner", corner.QWidget, "Font size", fontSize.QWidget)
+	grid.AddWidget2(qt.NewQLabel3("Textbox width").QWidget, 5, 0)
+	grid.AddWidget2(textboxWidth.QWidget, 5, 1)
+	grid.AddWidget2(qt.NewQLabel3("Font color").QWidget, 5, 2)
+	colorRow := qt.NewQHBoxLayout2()
+	colorRow.AddWidget(fontSwatch.QWidget)
+	colorRow.AddWidget(chooseFontColor.QWidget)
+	grid.AddLayout(colorRow.QLayout, 5, 3)
+	root.AddWidget(annotationGroup.QWidget)
+
+	status := qt.NewQLabel3("Original image files are never modified.")
+	create := qt.NewQPushButton3("Create annotated copy")
+	create.SetDefault(true)
+	actions := qt.NewQHBoxLayout2()
+	actions.AddWidget(status.QWidget)
+	actions.AddWidget(create.QWidget)
+	root.AddLayout(actions.QLayout)
+
+	autoMetadata := annotator.Metadata{DateTime: dateTime.Text()}
 	autoOutput := ""
-
-	browseInput := widget.NewButtonWithIcon("Browse...", theme.FolderOpenIcon(), func() {
-		fileDialog := dialog.NewFileOpen(func(reader fyne.URIReadCloser, err error) {
-			if err != nil {
-				dialog.ShowError(err, window)
-				return
-			}
-			if reader == nil {
-				return
-			}
-			path := reader.URI().Path()
-			if err := reader.Close(); err != nil {
-				dialog.ShowError(fmt.Errorf("close selected file: %w", err), window)
-				return
-			}
-			input.SetText(path)
-			// Metadata detection fills blanks and values still matching the previous
-			// detection, but leaves fields the user has edited alone.
-			detected, err := annotator.ReadMetadata(path)
-			if err != nil {
-				dialog.ShowError(err, window)
-				detected = annotator.Metadata{}
-			}
-			if detected.DateTime == "" {
-				detected.DateTime = time.Now().Format("2006-01-02 15:04:05")
-			}
-			updatingFromMetadata = true
-			autoMetadata = annotator.Metadata{
-				DateTime:   updateAutoValue(dateTime, autoMetadata.DateTime, detected.DateTime),
-				Location:   updateAutoValue(location, autoMetadata.Location, detected.Location),
-				Instrument: updateAutoValue(instrument, autoMetadata.Instrument, detected.Instrument),
-				Exposure:   updateAutoValue(exposure, autoMetadata.Exposure, detected.Exposure),
-				Processing: updateAutoValue(processing, autoMetadata.Processing, detected.Processing),
-				Author:     updateAutoValue(author, autoMetadata.Author, detected.Author),
-				Copyright:  updateAutoValue(copyright, autoMetadata.Copyright, detected.Copyright),
-			}
-			updatingFromMetadata = false
-			if output.Text == "" || output.Text == autoOutput {
-				autoOutput = annotator.DefaultOutputPath(path)
-				output.SetText(autoOutput)
-			}
-		}, window)
-		fileDialog.SetFilter(storage.NewExtensionFileFilter([]string{".fits", ".fit", ".fts", ".tif", ".tiff"}))
-		fileDialog.Show()
-	})
-	browseOutput := widget.NewButtonWithIcon("Choose folder...", theme.FolderIcon(), func() {
-		fileDialog := dialog.NewFolderOpen(func(folder fyne.ListableURI, err error) {
-			if err != nil {
-				dialog.ShowError(err, window)
-				return
-			}
-			if folder == nil {
-				return
-			}
-			name := filepath.Base(annotator.DefaultOutputPath(input.Text))
-			output.SetText(filepath.Join(folder.Path(), name))
-			autoOutput = output.Text
-		}, window)
-		fileDialog.Show()
-	})
-
-	status := widget.NewLabel("Original image files are never modified.")
-	var create *widget.Button
-	createAnnotatedCopy := func(overwrite bool) {
-		size, err := selectedFontSize(fontSize.Selected)
+	updatingFromMetadata := false
+	persistField := func(key string, value string) {
+		if !updatingFromMetadata {
+			writeSettingString(settings, key, value)
+		}
+	}
+	instrument.OnTextChanged(func(value string) { persistField("instrument", value) })
+	location.OnTextChanged(func(value string) { persistField("location", value) })
+	processing.OnTextChanged(func() { persistField("processing", processing.ToPlainText()) })
+	author.OnTextChanged(func(value string) { persistField("author", value) })
+	copyright.OnTextChanged(func(value string) { persistField("copyright", value) })
+	fontSize.OnActivated(func(index int) {
+		size, err := selectedFontSize(fontSize.ItemText(index))
 		if err != nil {
-			dialog.ShowError(err, window)
+			showError(window, "Invalid font size", err)
+			return
+		}
+		writeSettingInt(settings, "font-size", size)
+	})
+	textboxWidth.OnActivated(func(index int) {
+		selected := textboxWidth.ItemText(index)
+		if selected == "Custom..." {
+			var accepted bool
+			percent := qt.QInputDialog_GetInt6(
+				window,
+				"Custom textbox width",
+				"Percent of image width:",
+				widthPercent,
+				1,
+				100,
+				1,
+				&accepted,
+			)
+			if accepted {
+				widthPercent = percent
+				writeSettingInt(settings, "textbox-width-percent", widthPercent)
+			}
+			setWidthOptions()
+			return
+		}
+		percent, err := selectedTextboxWidthPercent(selected)
+		if err != nil {
+			showError(window, "Invalid textbox width", err)
+			setWidthOptions()
+			return
+		}
+		widthPercent = percent
+		writeSettingInt(settings, "textbox-width-percent", widthPercent)
+		setWidthOptions()
+	})
+	chooseFontColor.OnClicked(func() {
+		initial := qt.NewQColor11(
+			int(fontColor.R), int(fontColor.G), int(fontColor.B), int(fontColor.A),
+		)
+		selected := qt.QColorDialog_GetColor4(
+			initial, window, "Choose font color", qt.QColorDialog__ShowAlphaChannel,
+		)
+		initial.Delete()
+		// MIQT attaches a finalizer to returned colors, so do not delete selected manually.
+		if !selected.IsValid() {
+			return
+		}
+		fontColor = color.NRGBA{
+			R: uint8(selected.Red()),
+			G: uint8(selected.Green()),
+			B: uint8(selected.Blue()),
+			A: uint8(selected.Alpha()),
+		}
+		setFontColorSwatch(fontSwatch, fontColor)
+		writeSettingString(settings, "font-color", formatFontColorPreference(fontColor))
+	})
+
+	showMetadata := func(path string) {
+		detected, err := annotator.ReadMetadata(path)
+		if err != nil {
+			showError(window, "Could not read image metadata", err)
+			detected = annotator.Metadata{}
+		}
+		if detected.DateTime == "" {
+			detected.DateTime = time.Now().Format("2006-01-02 15:04:05")
+		}
+		updatingFromMetadata = true
+		dateTime.SetText(updateAutoValue(dateTime.Text(), autoMetadata.DateTime, detected.DateTime))
+		location.SetText(updateAutoValue(location.Text(), autoMetadata.Location, detected.Location))
+		instrument.SetText(updateAutoValue(instrument.Text(), autoMetadata.Instrument, detected.Instrument))
+		exposure.SetText(updateAutoValue(exposure.Text(), autoMetadata.Exposure, detected.Exposure))
+		processing.SetPlainText(updateAutoValue(processing.ToPlainText(), autoMetadata.Processing, detected.Processing))
+		author.SetText(updateAutoValue(author.Text(), autoMetadata.Author, detected.Author))
+		copyright.SetText(updateAutoValue(copyright.Text(), autoMetadata.Copyright, detected.Copyright))
+		updatingFromMetadata = false
+		autoMetadata = detected
+	}
+	browseInput.OnClicked(func() {
+		path := qt.QFileDialog_GetOpenFileName4(
+			window,
+			"Select a FITS or TIFF image",
+			"",
+			"FITS images (*.fits *.fit *.fts);;TIFF images (*.tif *.tiff);;All files (*)",
+		)
+		if path == "" {
+			return
+		}
+		input.SetText(path)
+		showMetadata(path)
+		if output.Text() == "" || output.Text() == autoOutput {
+			autoOutput = annotator.DefaultOutputPath(path)
+			output.SetText(autoOutput)
+		}
+	})
+	browseOutput.OnClicked(func() {
+		folder := qt.QFileDialog_GetExistingDirectory3(window, "Choose output folder", "")
+		if folder == "" {
+			return
+		}
+		name := "annotated-image.fits"
+		if input.Text() != "" {
+			name = filepath.Base(annotator.DefaultOutputPath(input.Text()))
+		}
+		output.SetText(filepath.Join(folder, name))
+		autoOutput = output.Text()
+	})
+
+	create.OnClicked(func() {
+		if output.Text() == "" && input.Text() != "" {
+			autoOutput = annotator.DefaultOutputPath(input.Text())
+			output.SetText(autoOutput)
+		}
+		overwrite := false
+		info, err := os.Lstat(output.Text())
+		if err == nil {
+			if info.IsDir() {
+				showError(window, "Invalid output path", fmt.Errorf("output path is a directory: %s", output.Text()))
+				return
+			}
+			response := qt.QMessageBox_Question6(
+				window,
+				"Overwrite existing file?",
+				fmt.Sprintf("%s already exists. Replace it?", output.Text()),
+				qt.QMessageBox__Yes|qt.QMessageBox__No,
+				qt.QMessageBox__No,
+			)
+			if response != qt.QMessageBox__Yes {
+				return
+			}
+			overwrite = true
+		} else if !os.IsNotExist(err) {
+			showError(window, "Could not check output path", fmt.Errorf("check output path: %w", err))
+			return
+		}
+
+		size, err := selectedFontSize(fontSize.CurrentText())
+		if err != nil {
+			showError(window, "Invalid font size", err)
 			return
 		}
 		cfg := annotator.Config{
-			Input:           input.Text,
-			Output:          output.Text,
-			Corner:          corner.Selected,
+			Input:           input.Text(),
+			Output:          output.Text(),
+			Corner:          corner.CurrentText(),
 			FontSize:        size,
 			FontColor:       fontColor,
 			BoxWidthPercent: widthPercent,
 			Overwrite:       overwrite,
 			Metadata: annotator.Metadata{
-				DateTime:   dateTime.Text,
-				Location:   location.Text,
-				Instrument: instrument.Text,
-				Exposure:   exposure.Text,
-				Processing: processing.Text,
-				Author:     author.Text,
-				Copyright:  copyright.Text,
+				DateTime:   dateTime.Text(),
+				Location:   location.Text(),
+				Instrument: instrument.Text(),
+				Exposure:   exposure.Text(),
+				Processing: processing.ToPlainText(),
+				Author:     author.Text(),
+				Copyright:  copyright.Text(),
 			},
 		}
-		// The config is a snapshot of the form; image work then runs off the UI thread.
-		create.Disable()
+		create.SetEnabled(false)
 		status.SetText("Creating annotated copy...")
+		result := make(chan error, 1)
 		go func() {
-			err := annotator.Annotate(cfg)
-			// Fyne widgets must be updated on its main event loop.
-			fyne.Do(func() {
-				create.Enable()
+			result <- annotator.Annotate(cfg)
+		}()
+		// Poll the worker result on Qt's event loop so all widget updates stay on its UI thread.
+		timer := qt.NewQTimer2(window.QObject)
+		timer.OnTimeout(func() {
+			select {
+			case err := <-result:
+				timer.Stop()
+				create.SetEnabled(true)
 				if err != nil {
 					status.SetText("Could not create annotated copy.")
-					dialog.ShowError(err, window)
+					showError(window, "Could not create annotated copy", err)
 					return
 				}
 				status.SetText("Created " + cfg.Output)
-			})
-		}()
-	}
-	create = widget.NewButtonWithIcon("Create annotated copy", theme.DocumentSaveIcon(), func() {
-		if output.Text == "" && input.Text != "" {
-			autoOutput = annotator.DefaultOutputPath(input.Text)
-			output.SetText(autoOutput)
-		}
-		info, err := os.Lstat(output.Text)
-		if err == nil {
-			if info.IsDir() {
-				dialog.ShowError(fmt.Errorf("output path is a directory: %s", output.Text), window)
-				return
+			default:
 			}
-			dialog.ShowConfirm(
-				"Overwrite existing file?",
-				fmt.Sprintf("%s already exists. Replace it?", output.Text),
-				func(confirmed bool) {
-					if confirmed {
-						// Only a confirmed dialog gives the annotator overwrite permission.
-						createAnnotatedCopy(true)
-					}
-				},
-				window,
-			)
-			return
-		}
-		if !os.IsNotExist(err) {
-			dialog.ShowError(fmt.Errorf("check output path: %w", err), window)
-			return
-		}
-		createAnnotatedCopy(false)
+		})
+		timer.Start(50)
 	})
-	create.Importance = widget.HighImportance
 
-	field := func(label string, control fyne.CanvasObject) fyne.CanvasObject {
-		return container.NewBorder(nil, nil, widget.NewLabel(label), nil, control)
+	window.Show()
+	qt.QApplication_Exec()
+	settings.Sync()
+	if settings.Status() != qt.QSettings__NoError {
+		return fmt.Errorf("save GUI preferences (Qt settings status %d)", settings.Status())
 	}
-	// Related controls share rows to keep the fixed-size window compact.
-	form := container.NewVBox(
-		container.NewGridWithColumns(2,
-			field("Date/time", dateTime),
-			field("Location", location),
-		),
-		container.NewGridWithColumns(2,
-			field("Instrument", instrument),
-			field("Exposure", exposure),
-		),
-		container.NewVBox(widget.NewLabel("Processing"), processing),
-		container.NewGridWithColumns(2,
-			field("Author", author),
-			field("Copyright", copyright),
-		),
-		container.NewGridWithColumns(2,
-			field("Textbox corner", corner),
-			field("Font size", fontSize),
-		),
-		container.NewGridWithColumns(2,
-			field("Textbox width", textboxWidth),
-			field("Font color", container.NewHBox(fontSwatch, chooseFontColor)),
-		),
-	)
-	inputRow := container.NewBorder(nil, nil, nil, browseInput, input)
-	outputRow := container.NewBorder(nil, nil, nil, browseOutput, output)
-	content := container.NewVBox(
-		widget.NewLabelWithStyle("Create an annotated copy of a FITS or TIFF image.", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
-		widget.NewSeparator(),
-		widget.NewLabelWithStyle("Image files", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
-		widget.NewForm(
-			widget.NewFormItem("Input image", inputRow),
-			widget.NewFormItem("Output copy", outputRow),
-		),
-		widget.NewSeparator(),
-		widget.NewLabelWithStyle("Annotation", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
-		form,
-		create,
-		status,
-	)
-	window.SetContent(container.NewScroll(container.NewPadded(content)))
-	window.SetFixedSize(true)
-	window.ShowAndRun()
 	return nil
 }
 
-// updateAutoValue fills a blank or previously auto-detected field without
-// replacing a value the user has edited.
-func updateAutoValue(entry *widget.Entry, previous, detected string) string {
-	if entry.Text == "" || entry.Text == previous {
-		entry.SetText(detected)
+func addPair(layout *qt.QGridLayout, row int, leftLabel string, leftField *qt.QWidget, rightLabel string, rightField *qt.QWidget) {
+	layout.AddWidget2(qt.NewQLabel3(leftLabel).QWidget, row, 0)
+	layout.AddWidget2(leftField, row, 1)
+	layout.AddWidget2(qt.NewQLabel3(rightLabel).QWidget, row, 2)
+	layout.AddWidget2(rightField, row, 3)
+}
+
+func showError(parent *qt.QWidget, title string, err error) {
+	qt.QMessageBox_Critical(parent, title, err.Error())
+}
+
+func readSettingString(settings *qt.QSettings, name, fallback string) string {
+	return qSettingsValueString(settings, name, fallback)
+}
+
+func readSettingInt(settings *qt.QSettings, name string, fallback int) int {
+	return qSettingsValueInt(settings, name, fallback)
+}
+
+func writeSettingString(settings *qt.QSettings, name, value string) {
+	qSettingsSetValueString(settings, name, value)
+}
+
+func writeSettingInt(settings *qt.QSettings, name string, value int) {
+	qSettingsSetValueInt(settings, name, value)
+}
+
+func setFontColorSwatch(swatch *qt.QLabel, value color.NRGBA) {
+	swatch.SetStyleSheet(fmt.Sprintf(
+		"background-color: rgba(%d, %d, %d, %d); border: 1px solid palette(mid);",
+		value.R, value.G, value.B, value.A,
+	))
+}
+
+// updateAutoValue refreshes an empty or previously detected value but preserves edits.
+func updateAutoValue(current, previous, detected string) string {
+	if current == "" || current == previous {
+		return detected
 	}
-	return detected
+	return current
 }
 
 // selectedFontSize translates the label shown in the GUI to renderer points.
@@ -487,13 +480,4 @@ func parseFontColorPreference(value string) (color.NRGBA, error) {
 func formatFontColorPreference(value color.Color) string {
 	rgba := color.NRGBAModel.Convert(value).(color.NRGBA)
 	return fmt.Sprintf("#%02X%02X%02X%02X", rgba.R, rgba.G, rgba.B, rgba.A)
-}
-
-// compactTheme delegates colors, fonts, and icons to Fyne while shrinking its sizes.
-type compactTheme struct {
-	fyne.Theme
-}
-
-func (t compactTheme) Size(name fyne.ThemeSizeName) float32 {
-	return t.Theme.Size(name) * 0.9
 }

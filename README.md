@@ -36,25 +36,25 @@ metadata stay empty, except date/time falls back to the current time. You can
 edit any detected value.
 For CLI use, explicitly supplied options take precedence over file metadata.
 The GUI remembers your location, instrument, processing, author, copyright,
-font color, font size, and textbox width using Fyne's platform-managed
-application preferences. Metadata auto-filled from an image is not saved as
-a preference. The CLI uses the Medium (20%) textbox width.
-The desktop window has a fixed size, with scrollable content when needed.
+font color, font size, and textbox width using Qt's platform settings.
+Metadata auto-filled from an image is not saved as a preference. The CLI uses
+the Medium (20%) textbox width. The desktop window has a compact fixed size.
 
 ## Requirements
 
 - Go 1.26.1 or newer
 - CFITSIO development files discoverable with `pkg-config` as `cfitsio`
-- A C compiler and the platform build requirements for Fyne
+- Qt 6.4 or newer with Qt Widgets discoverable as `Qt6Widgets` through `pkg-config`
+- C and C++ compilers for cgo and MIQT
 
 On macOS with Homebrew:
 
 ```sh
-brew install cfitsio
+brew install cfitsio qtbase
 ```
 
-See the [Fyne setup guide](https://docs.fyne.io/started/) for platform-specific
-desktop build requirements.
+Qt and CFITSIO development files must be available to `pkg-config` at build
+time.
 
 ## Start the GUI
 
@@ -154,8 +154,8 @@ including GPS coordinates when available.
 
 - **CFITSIO not found:** install its development package and check that
   `pkg-config --modversion cfitsio` succeeds.
-- **Fyne build error:** install the platform-specific prerequisites in the
-  Fyne setup guide.
+- **Qt build error:** install the Qt Widgets development files and confirm
+  `pkg-config --modversion Qt6Widgets` succeeds.
 - **Output already exists:** confirm replacement in the GUI, or pass
   `-overwrite` on the CLI.
 - **No FITS image found:** the file must contain a non-empty 2D image HDU.

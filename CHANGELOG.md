@@ -7,6 +7,8 @@ tags yet.
 
 ### Added
 
+- Replaced the Fyne desktop GUI with a Qt Widgets GUI connected to metadata
+  detection, annotation, overwrite confirmation, and persisted settings.
 - GUI confirmation before replacing an existing output and an explicit
   `-overwrite` CLI flag.
 - Best-effort metadata detection from FITS headers and TIFF/EXIF tags to

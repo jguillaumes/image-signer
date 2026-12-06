@@ -7,19 +7,18 @@ testing, and extending Image Signer.
 
 - Go 1.26.1 or newer (the module currently declares `go 1.26.1`)
 - CFITSIO headers and library available through `pkg-config` as `cfitsio`
-- A C compiler for cgo
-- Fyne's platform build requirements
+- Qt 6.4 or newer, with Qt Widgets available through `pkg-config` as `Qt6Widgets`
+- C and C++ compilers for cgo and MIQT
 
-On macOS with Homebrew, install CFITSIO with `brew install cfitsio`. Fyne's
-platform prerequisites are listed in its
-[setup guide](https://docs.fyne.io/started/).
+On macOS with Homebrew, install the development dependencies with
+`brew install cfitsio qtbase`.
 
 ## Project layout
 
 ```text
 cmd/image-signer/       CLI entry point and process-level argument handling
 internal/annotator/     Metadata model, textbox rendering, and image writers
-internal/gui/           Native Fyne GUI
+internal/gui/           Qt Widgets GUI
 ```
 
 All implementation packages are under `internal/`, so they are not intended
@@ -30,28 +29,13 @@ to be imported by external Go modules. The CLI and GUI share the same
 
 The source comments explain the main flow and the less obvious implementation
 details. Start with `cmd/image-signer/main.go` to see how arguments select the
-CLI or GUI. `internal/gui/gui.go` builds the form, loads preferences, and
-starts annotation work without blocking Fyne's event loop. The shared
-validation and textbox rendering are in `internal/annotator/annotate.go`.
+CLI or GUI. `internal/gui/gui.go` builds the Qt form, loads platform settings,
+detects image metadata, and starts annotation on a worker goroutine. A Qt
+timer brings the result back to the event loop before changing widgets. The
+shared validation and textbox rendering are in `internal/annotator/annotate.go`.
 Format-specific code is in `fits.go` and `tiff.go`; the TIFF metadata parser
 is in `tiff_metadata.go`. FITS uses cgo to call CFITSIO, so `fits.go` also
 shows how Go values and errors cross that boundary.
-
-## Qt Widgets prototype
-
-`cmd/qt-prototype` is a separate Go module containing a visual Qt Widgets
-mockup of the main form. It demonstrates platform-styled controls and native
-file, color, and custom-width dialogs, but its Create button does not process
-images. Keeping it in a nested module prevents Qt and MIQT from becoming
-requirements for the main application or its normal test suite.
-
-Install Qt 6 with its Widgets development files and make them visible to
-`pkg-config`, then run the prototype from its directory:
-
-```sh
-cd cmd/qt-prototype
-go run .
-```
 
 ## Build and verification
 
@@ -90,22 +74,23 @@ TIFF/EXIF GPS coordinates. Processing has no reliable cross-format standard,
 so it remains user-entered.
 
 The GUI persists manually entered location, instrument, processing, author,
-copyright, font color, font size, and textbox width through Fyne's
-`App.Preferences` API. Auto-filled metadata does not update these preferences.
-Fyne manages the per-user storage location for the current OS; do not
-hard-code a preferences path in the application.
+copyright, font color, font size, and textbox width through Qt's `QSettings`
+API. Auto-filled metadata does not update these preferences. Qt chooses the
+per-user settings location for the current OS. `settings_bridge.cpp` performs
+string-key operations in C++ so each `QString` remains alive while `QSettings`
+uses it; MIQT's generated `QAnyStringView` convenience wrapper does not retain
+the temporary backing string.
 
 The GUI presets are 18, 22, 26, 30, and 34 points (Small through Huge). The
 CLI defaults to 22; the renderer accepts sizes from 7 to 48. Textbox width
 limits line wrapping to 10%, 20%, or 30% of the image width, or a custom
 percentage from 1 to 100; the default is 20%.
-The default font color is white. The GUI uses Fyne's color picker, and the CLI
+The default font color is white. The GUI uses Qt's color dialog and the CLI
 accepts a six-digit `#RRGGBB` color.
 
-The GUI uses a fixed 720x620 window with padded, scrollable content and the
-system-aware Fyne default theme at a reduced scale. Action buttons use standard
-theme icons. Fyne draws its cross-platform controls rather than using native
-widgets from each operating system.
+The GUI uses a compact fixed 700x620 window and Qt Widgets. Controls and
+standard dialogs use Qt's platform style; the GUI does not apply custom
+styling to the controls.
 
 ### FITS implementation
 
@@ -141,7 +126,7 @@ on errors.
 
 ## Making changes
 
-- Keep image processing independent of Fyne UI code; put shared processing
+- Keep image processing independent of Qt UI code; put shared processing
   behavior in `internal/annotator`.
 - Keep FITS/C-specific code isolated in `internal/annotator/fits.go`.
 - Add focused tests for new image behavior, including the output format and
@@ -157,4 +142,4 @@ on errors.
 - Metadata extraction handles classic TIFF, not BigTIFF.
 - FITS annotations modify image pixels; they are not metadata-only overlays.
 - TIFF ancillary tags and original compression settings are not retained.
-- Fyne and cgo make builds dependent on native platform tooling and libraries.
+- Qt, cgo, and CFITSIO make builds dependent on native platform tooling and libraries.
