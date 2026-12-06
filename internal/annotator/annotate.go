@@ -304,6 +304,11 @@ func splitLongWord(face font.Face, text string, maxWidth int) []string {
 
 // blendFitPixels paints the overlay into scalar FITS data using text luminance.
 func blendFitPixels(pixels []float64, width, height int, overlay *image.NRGBA, bounds image.Rectangle) error {
+	sliceCount := width * height
+	if width <= 0 || height <= 0 || len(pixels)%sliceCount != 0 {
+		return errors.New("FITS pixel data does not match image dimensions")
+	}
+	depth := len(pixels) / sliceCount
 	minimum, maximum := math.Inf(1), math.Inf(-1)
 	for _, value := range pixels {
 		if !math.IsNaN(value) && !math.IsInf(value, 0) {
@@ -324,15 +329,18 @@ func blendFitPixels(pixels []float64, width, height int, overlay *image.NRGBA, b
 				continue
 			}
 			fitsX := bounds.Min.X + ox
-			index := fitsY*width + fitsX
 			alpha := float64(pixel.A) / 255
 			// FITS stores scalar pixels, so colored text is represented by its luminance.
 			brightness := (0.2126*float64(pixel.R) + 0.7152*float64(pixel.G) + 0.0722*float64(pixel.B)) / 255
 			target := minimum + brightness*(maximum-minimum)
-			if math.IsNaN(pixels[index]) || math.IsInf(pixels[index], 0) {
-				pixels[index] = target
-			} else {
-				pixels[index] = pixels[index]*(1-alpha) + target*alpha
+			// The third FITS axis is an RGB channel plane, in R, G, B order.
+			for plane := 0; plane < depth; plane++ {
+				index := plane*sliceCount + fitsY*width + fitsX
+				if math.IsNaN(pixels[index]) || math.IsInf(pixels[index], 0) {
+					pixels[index] = target
+				} else {
+					pixels[index] = pixels[index]*(1-alpha) + target*alpha
+				}
 			}
 		}
 	}

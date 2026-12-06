@@ -31,8 +31,24 @@ static void image_signer_close(fitsfile *file, int *status) {
 		*status = close_status;
 }
 
-static int image_signer_info(const char *path, int *hdu_number, long *width, long *height, char *message, size_t message_size) {
-	// Use the first non-empty, two-dimensional image HDU for annotation.
+static int image_signer_is_bayer_hdu(fitsfile *file) {
+	static const char *keys[] = {
+		"BAYERPAT", "BAYER", "BAYERTYP", "CFAPAT", "CFATYPE", "CFA"
+	};
+	for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
+		char value[FLEN_VALUE] = {0};
+		int status = 0;
+		if (fits_read_key(file, TSTRING, keys[i], value, NULL, &status) == 0) {
+			fits_clear_errmsg();
+			return 1;
+		}
+		fits_clear_errmsg();
+	}
+	return 0;
+}
+
+static int image_signer_info(const char *path, int *hdu_number, long *width, long *height, long *depth, char *message, size_t message_size) {
+	// Use the first non-empty 2D image or 3D RGB/image-cube HDU for annotation.
 	fitsfile *file = NULL;
 	int status = 0;
 	if (fits_open_file(&file, path, READONLY, &status)) {
@@ -46,18 +62,39 @@ static int image_signer_info(const char *path, int *hdu_number, long *width, lon
 	for (int hdu = 1; status == 0 && hdu <= hdu_count; hdu++) {
 		int hdu_type = 0;
 		int dimensions = 0;
-		fits_movabs_hdu(file, hdu, &hdu_type, &status);
-		if (status != 0 || hdu_type != IMAGE_HDU)
+		int hdu_status = 0;
+		fits_movabs_hdu(file, hdu, &hdu_type, &hdu_status);
+		if (hdu_status != 0) {
+			fits_clear_errmsg();
 			continue;
-		fits_get_img_dim(file, &dimensions, &status);
-		if (status != 0 || dimensions != 2)
+		}
+		if (hdu_type != IMAGE_HDU && hdu_type != BINARY_TBL)
 			continue;
-		long axes[2] = {0, 0};
-		fits_get_img_size(file, 2, axes, &status);
-		if (status == 0 && axes[0] > 0 && axes[1] > 0) {
+		fits_get_img_dim(file, &dimensions, &hdu_status);
+		if (hdu_status != 0) {
+			fits_clear_errmsg();
+			continue;
+		}
+		long axes[6] = {0, 0, 0, 0, 0, 0};
+		int axes_to_read = dimensions > 6 ? 6 : dimensions;
+		fits_get_img_size(file, axes_to_read, axes, &hdu_status);
+		if (hdu_status != 0) {
+			fits_clear_errmsg();
+			continue;
+		}
+		if (dimensions == 2 && image_signer_is_bayer_hdu(file)) {
+			snprintf(message, message_size, "2D FITS Bayer-pattern (CFA) images are not supported");
+			image_signer_close(file, &status);
+			return -1;
+		}
+		if ((dimensions == 2 || dimensions == 3) && axes[0] > 0 && axes[1] > 0 &&
+			(dimensions == 2 || axes[2] > 0)) {
 			*hdu_number = hdu;
 			*width = axes[0];
 			*height = axes[1];
+			*depth = dimensions == 3 ? axes[2] : 1;
+			if (*depth <= 0)
+				continue;
 			found = 1;
 			break;
 		}
@@ -154,8 +191,12 @@ static int image_signer_read_metadata(
 	char location_name[FLEN_VALUE] = {0};
 	double latitude = 0;
 	double longitude = 0;
+	double stack_count = 0;
+	double exposure_seconds = 0;
 	int has_latitude = 0;
 	int has_longitude = 0;
+	int has_stack_count = 0;
+	int has_exposure_seconds = 0;
 	for (int hdu = 1; status == 0 && hdu <= hdu_count; hdu++) {
 		int hdu_type = 0;
 		fits_movabs_hdu(file, hdu, &hdu_type, &status);
@@ -167,6 +208,8 @@ static int image_signer_read_metadata(
 		image_signer_read_string_key(file, "TELESCOP", telescope, sizeof(telescope));
 		image_signer_read_exposure_key(file, "EXPTIME", exposure_time, sizeof(exposure_time));
 		image_signer_read_exposure_key(file, "EXPOSURE", exposure_fallback, sizeof(exposure_fallback));
+		image_signer_read_double_key(file, "NSTACK", &stack_count, &has_stack_count);
+		image_signer_read_double_key(file, "EXPTIME", &exposure_seconds, &has_exposure_seconds);
 		image_signer_read_string_key(file, "OBSERVER", observer, sizeof(observer));
 		image_signer_read_string_key(file, "AUTHOR", author_name, sizeof(author_name));
 		image_signer_read_string_key(file, "COPYRIGHT", copyright_text, sizeof(copyright_text));
@@ -193,7 +236,10 @@ static int image_signer_read_metadata(
 		else if (has_longitude)
 			snprintf(location, location_size, "%.6g deg lon", longitude);
 		snprintf(instrument, instrument_size, "%s", instrument_name[0] != '\0' ? instrument_name : telescope);
-		snprintf(exposure, exposure_size, "%s", exposure_time[0] != '\0' ? exposure_time : exposure_fallback);
+		if (has_stack_count && has_exposure_seconds && stack_count > 0 && exposure_seconds > 0)
+			snprintf(exposure, exposure_size, "%.6g subs of %.6g seconds", stack_count, exposure_seconds);
+		else
+			snprintf(exposure, exposure_size, "%s", exposure_time[0] != '\0' ? exposure_time : exposure_fallback);
 		snprintf(author, author_size, "%s", observer[0] != '\0' ? observer : author_name);
 		snprintf(copyright, copyright_size, "%s", copyright_text);
 	}
@@ -244,30 +290,34 @@ import (
 )
 
 // readFITSPixels locates a 2D image HDU and returns its pixels as a Go float64 slice.
-func readFITSPixels(path string) (int, int, int, []float64, error) {
+func readFITSPixels(path string) (int, int, int, int, []float64, error) {
 	cPath := C.CString(path)
 	defer C.free(unsafe.Pointer(cPath))
 	message := make([]C.char, 256)
 	var hduNumber C.int
-	var width, height C.long
-	if status := C.image_signer_info(cPath, &hduNumber, &width, &height, &message[0], C.size_t(len(message))); status != 0 {
-		return 0, 0, 0, nil, fmt.Errorf("inspect FITS image: %s", C.GoString(&message[0]))
+	var width, height, depth C.long
+	if status := C.image_signer_info(cPath, &hduNumber, &width, &height, &depth, &message[0], C.size_t(len(message))); status != 0 {
+		return 0, 0, 0, 0, nil, fmt.Errorf("inspect FITS image: %s", C.GoString(&message[0]))
 	}
 	if int64(width) > int64(maxInt())/int64(height) {
-		return 0, 0, 0, nil, errors.New("FITS image dimensions are too large")
+		return 0, 0, 0, 0, nil, errors.New("FITS image dimensions are too large")
 	}
-	pixelCount := int(width) * int(height)
+	sliceCount := int(width) * int(height)
+	if depth > 0 && int64(sliceCount) > int64(maxInt())/int64(depth) {
+		return 0, 0, 0, 0, nil, errors.New("FITS image dimensions are too large")
+	}
+	pixelCount := sliceCount * int(depth)
 	pixels := make([]float64, pixelCount)
 	if status := C.image_signer_read(cPath, hduNumber, C.LONGLONG(pixelCount), (*C.double)(unsafe.Pointer(&pixels[0])), &message[0], C.size_t(len(message))); status != 0 {
-		return 0, 0, 0, nil, fmt.Errorf("read FITS image: %s", C.GoString(&message[0]))
+		return 0, 0, 0, 0, nil, fmt.Errorf("read FITS image: %s", C.GoString(&message[0]))
 	}
-	return int(width), int(height), int(hduNumber), pixels, nil
+	return int(width), int(height), int(depth), int(hduNumber), pixels, nil
 }
 
 // annotateFITS blends the overlay into one HDU, then copies the FITS file with
 // the updated pixels while preserving its other HDUs and headers.
 func annotateFITS(input, output string, cfg Config) error {
-	width, height, hduNumber, pixels, err := readFITSPixels(input)
+	width, height, _, hduNumber, pixels, err := readFITSPixels(input)
 	if err != nil {
 		return err
 	}

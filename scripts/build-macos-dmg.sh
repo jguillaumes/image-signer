@@ -44,6 +44,9 @@ CFITSIO_LIBDIR="$(pkg-config --variable=libdir cfitsio)"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks" "$DIST"
 go build -o "$EXECUTABLE" ./cmd/image-signer
+mkdir -p "$APP/Contents/Resources"
+cp "$ROOT/assets/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+cp "$ROOT/assets/AppIcon.png" "$APP/Contents/Resources/AppIcon.png"
 
 CFITSIO_LOAD_PATH="$(otool -L "$EXECUTABLE" | awk '$1 ~ /libcfitsio.*\.dylib$/ { print $1; exit }')"
 [[ -n "$CFITSIO_LOAD_PATH" ]] || die "The built executable does not link to CFITSIO."
@@ -73,6 +76,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <string>ImageSigner</string>
   <key>CFBundleIdentifier</key>
   <string>org.jguillaumes.image-signer</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon.icns</string>
   <key>CFBundleName</key>
   <string>Image Signer</string>
   <key>CFBundlePackageType</key>

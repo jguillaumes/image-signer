@@ -24,6 +24,12 @@ func Run() error {
 	window := qt.NewQWidget2()
 	window.SetWindowTitle("Image Signer")
 	window.SetFixedSize2(700, 620)
+	if iconPath := findAppIcon(); iconPath != "" {
+		appIcon := qt.NewQIcon4(iconPath)
+		window.SetWindowIcon(appIcon)
+		qt.QGuiApplication_SetWindowIcon(appIcon)
+		defer appIcon.Delete()
+	}
 	root := qt.NewQVBoxLayout(window)
 	root.SetContentsMargins(12, 12, 12, 12)
 	root.SetSpacing(6)
@@ -205,14 +211,57 @@ func Run() error {
 			showError(window, "Could not read image metadata", err)
 			detected = annotator.Metadata{}
 		}
-		if detected.DateTime == "" {
-			detected.DateTime = time.Now().Format("2006-01-02 15:04:05")
+		isFITS := isFITSExtension(path)
+		conflicts := []metadataConflict{}
+		if isFITS {
+			conflicts = conflictingFITSMetadata(
+				dateTime.Text(),
+				instrument.Text(),
+				exposure.Text(),
+				detected,
+			)
+		}
+		replaceConflicts := false
+		if len(conflicts) > 0 {
+			var message strings.Builder
+			message.WriteString("The FITS image contains different values for:")
+			for _, conflict := range conflicts {
+				fmt.Fprintf(&message, "\n%s: %q -> %q", conflict.Label, conflict.Current, conflict.Detected)
+			}
+			message.WriteString("\n\nReplace the current GUI values?")
+			answer := qt.QMessageBox_Question5(
+				window,
+				"FITS metadata differs",
+				message.String(),
+				qt.QMessageBox__Yes|qt.QMessageBox__No,
+			)
+			replaceConflicts = answer == qt.QMessageBox__Yes
+		}
+
+		dateDetected := detected.DateTime
+		if dateDetected == "" {
+			dateDetected = time.Now().Format("2006-01-02 15:04:05")
 		}
 		updatingFromMetadata = true
-		dateTime.SetText(updateAutoValue(dateTime.Text(), autoMetadata.DateTime, detected.DateTime))
+		dateConflict := metadataConflictPresent(conflicts, "Date/time")
+		if dateConflict && replaceConflicts {
+			dateTime.SetText(detected.DateTime)
+		} else if !dateConflict {
+			dateTime.SetText(updateAutoValue(dateTime.Text(), autoMetadata.DateTime, dateDetected))
+		}
 		location.SetText(updateAutoValue(location.Text(), autoMetadata.Location, detected.Location))
-		instrument.SetText(updateAutoValue(instrument.Text(), autoMetadata.Instrument, detected.Instrument))
-		exposure.SetText(updateAutoValue(exposure.Text(), autoMetadata.Exposure, detected.Exposure))
+		instrumentConflict := metadataConflictPresent(conflicts, "Instrument")
+		if instrumentConflict && replaceConflicts {
+			instrument.SetText(detected.Instrument)
+		} else if !instrumentConflict {
+			instrument.SetText(updateAutoValue(instrument.Text(), autoMetadata.Instrument, detected.Instrument))
+		}
+		exposureConflict := metadataConflictPresent(conflicts, "Exposure")
+		if exposureConflict && replaceConflicts {
+			exposure.SetText(detected.Exposure)
+		} else if !exposureConflict {
+			exposure.SetText(updateAutoValue(exposure.Text(), autoMetadata.Exposure, detected.Exposure))
+		}
 		processing.SetPlainText(updateAutoValue(processing.ToPlainText(), autoMetadata.Processing, detected.Processing))
 		author.SetText(updateAutoValue(author.Text(), autoMetadata.Author, detected.Author))
 		copyright.SetText(updateAutoValue(copyright.Text(), autoMetadata.Copyright, detected.Copyright))
@@ -336,6 +385,30 @@ func Run() error {
 	return nil
 }
 
+func findAppIcon() string {
+	executable, err := os.Executable()
+	if err == nil {
+		executable = filepath.Clean(executable)
+		candidates := []string{
+			filepath.Join(filepath.Dir(executable), "..", "Resources", "AppIcon.png"),
+			filepath.Join(filepath.Dir(executable), "AppIcon.png"),
+			filepath.Join(filepath.Dir(executable), "..", "..", "assets", "AppIcon.png"),
+		}
+		for _, candidate := range candidates {
+			if _, err := os.Stat(candidate); err == nil {
+				return candidate
+			}
+		}
+	}
+	if workingDirectory, err := os.Getwd(); err == nil {
+		candidate := filepath.Join(workingDirectory, "assets", "AppIcon.png")
+		if _, err := os.Stat(candidate); err == nil {
+			return candidate
+		}
+	}
+	return ""
+}
+
 func addPair(layout *qt.QGridLayout, row int, leftLabel string, leftField *qt.QWidget, rightLabel string, rightField *qt.QWidget) {
 	layout.AddWidget2(qt.NewQLabel3(leftLabel).QWidget, row, 0)
 	layout.AddWidget2(leftField, row, 1)
@@ -376,6 +449,53 @@ func updateAutoValue(current, previous, detected string) string {
 		return detected
 	}
 	return current
+}
+
+type metadataConflict struct {
+	Label    string
+	Current  string
+	Detected string
+}
+
+func isFITSExtension(path string) bool {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".fits", ".fit", ".fts":
+		return true
+	default:
+		return false
+	}
+}
+
+func conflictingFITSMetadata(currentDateTime, currentInstrument, currentExposure string, detected annotator.Metadata) []metadataConflict {
+	var conflicts []metadataConflict
+	pairs := []struct {
+		label    string
+		current  string
+		detected string
+	}{
+		{label: "Date/time", current: currentDateTime, detected: detected.DateTime},
+		{label: "Instrument", current: currentInstrument, detected: detected.Instrument},
+		{label: "Exposure", current: currentExposure, detected: detected.Exposure},
+	}
+	for _, pair := range pairs {
+		current := strings.TrimSpace(pair.current)
+		detectedValue := strings.TrimSpace(pair.detected)
+		if current != "" && detectedValue != "" && current != detectedValue {
+			conflicts = append(conflicts, metadataConflict{
+				Label: pair.label, Current: current, Detected: detectedValue,
+			})
+		}
+	}
+	return conflicts
+}
+
+func metadataConflictPresent(conflicts []metadataConflict, label string) bool {
+	for _, conflict := range conflicts {
+		if conflict.Label == label {
+			return true
+		}
+	}
+	return false
 }
 
 // selectedFontSize translates the label shown in the GUI to renderer points.

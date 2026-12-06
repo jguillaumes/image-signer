@@ -252,7 +252,7 @@ func TestAnnotateFITSCreatesSameFormatCopy(t *testing.T) {
 	output := filepath.Join(directory, "annotated.fits")
 	writeTestFITS(t, input, 180, 130)
 
-	_, _, _, original, err := readFITSPixels(input)
+	_, _, _, _, original, err := readFITSPixels(input)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -263,7 +263,7 @@ func TestAnnotateFITSCreatesSameFormatCopy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	width, height, _, annotated, err := readFITSPixels(output)
+	width, height, _, _, annotated, err := readFITSPixels(output)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -281,6 +281,66 @@ func TestAnnotateFITSCreatesSameFormatCopy(t *testing.T) {
 	}
 	if changed == 0 {
 		t.Fatal("expected FITS annotation to change image pixels")
+	}
+}
+
+func TestReadFITSRGBCubePreservesChannelDepth(t *testing.T) {
+	directory := t.TempDir()
+	path := filepath.Join(directory, "rgb.fits")
+	writeTestFITSRGB(t, path, 24, 16)
+
+	width, height, depth, hdu, pixels, err := readFITSPixels(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if width != 24 || height != 16 {
+		t.Fatalf("dimensions = %dx%d, want 24x16", width, height)
+	}
+	if depth != 3 {
+		t.Fatalf("depth = %d, want 3 RGB planes", depth)
+	}
+	if hdu != 1 {
+		t.Fatalf("HDU = %d, want 1", hdu)
+	}
+	if len(pixels) != 24*16*3 {
+		t.Fatalf("pixel count = %d, want %d", len(pixels), 24*16*3)
+	}
+}
+
+func TestReadFITSRejectsBayerPattern2DImage(t *testing.T) {
+	directory := t.TempDir()
+	path := filepath.Join(directory, "bayer.fits")
+	writeTestFITS(t, path, 24, 16, fmt.Sprintf("%-8s= '%s'", "BAYERPAT", "RGGB"))
+
+	_, _, _, _, _, err := readFITSPixels(path)
+	if err == nil {
+		t.Fatal("expected 2D Bayer FITS image to be rejected")
+	}
+	if !strings.Contains(err.Error(), "Bayer-pattern (CFA)") {
+		t.Fatalf("unexpected Bayer rejection: %v", err)
+	}
+}
+
+func TestReadFITSFindsTwoDimensionalImageExtension(t *testing.T) {
+	directory := t.TempDir()
+	path := filepath.Join(directory, "extension.fits")
+	writeTestFITSExtension(t, path, 24, 16)
+
+	width, height, depth, hdu, pixels, err := readFITSPixels(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if width != 24 || height != 16 {
+		t.Fatalf("dimensions = %dx%d, want 24x16", width, height)
+	}
+	if hdu != 2 {
+		t.Fatalf("HDU = %d, want 2", hdu)
+	}
+	if depth != 1 {
+		t.Fatalf("depth = %d, want 1", depth)
+	}
+	if len(pixels) != 24*16 {
+		t.Fatalf("pixel count = %d, want %d", len(pixels), 24*16)
 	}
 }
 
@@ -341,6 +401,85 @@ func writeTestFITS(t *testing.T, path string, width, height int, extraHeaderCard
 		for x := 0; x < width; x++ {
 			value := math.Float64bits(float64(10 + x + y))
 			if err := binary.Write(&data, binary.BigEndian, value); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	for data.Len()%2880 != 0 {
+		data.WriteByte(0)
+	}
+	if err := os.WriteFile(path, data.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func writeTestFITSRGB(t *testing.T, path string, width, height int) {
+	t.Helper()
+	cards := []string{
+		fmt.Sprintf("%-8s= %20s", "SIMPLE", "T"),
+		fmt.Sprintf("%-8s= %20d", "BITPIX", -64),
+		fmt.Sprintf("%-8s= %20d", "NAXIS", 3),
+		fmt.Sprintf("%-8s= %20d", "NAXIS1", width),
+		fmt.Sprintf("%-8s= %20d", "NAXIS2", height),
+		fmt.Sprintf("%-8s= %20d", "NAXIS3", 3),
+		fmt.Sprintf("%-8s", "END"),
+	}
+	var data bytes.Buffer
+	for _, card := range cards {
+		data.WriteString(fmt.Sprintf("%-80s", card))
+	}
+	for data.Len()%2880 != 0 {
+		data.WriteByte(' ')
+	}
+	for plane := 0; plane < 3; plane++ {
+		for y := 0; y < height; y++ {
+			for x := 0; x < width; x++ {
+				if err := binary.Write(&data, binary.BigEndian, float64(10+plane*100+x+y)); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+	}
+	for data.Len()%2880 != 0 {
+		data.WriteByte(0)
+	}
+	if err := os.WriteFile(path, data.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func writeTestFITSExtension(t *testing.T, path string, width, height int) {
+	t.Helper()
+	var data bytes.Buffer
+	writeCards := func(cards []string) {
+		for _, card := range cards {
+			data.WriteString(fmt.Sprintf("%-80s", card))
+		}
+		for data.Len()%2880 != 0 {
+			data.WriteByte(' ')
+		}
+	}
+
+	writeCards([]string{
+		fmt.Sprintf("%-8s= %20s", "SIMPLE", "T"),
+		fmt.Sprintf("%-8s= %20d", "BITPIX", 8),
+		fmt.Sprintf("%-8s= %20d", "NAXIS", 0),
+		fmt.Sprintf("%-8s= %20s", "EXTEND", "T"),
+		fmt.Sprintf("%-8s", "END"),
+	})
+	writeCards([]string{
+		fmt.Sprintf("%-8s= '%s'", "XTENSION", "IMAGE"),
+		fmt.Sprintf("%-8s= %20d", "BITPIX", -64),
+		fmt.Sprintf("%-8s= %20d", "NAXIS", 2),
+		fmt.Sprintf("%-8s= %20d", "NAXIS1", width),
+		fmt.Sprintf("%-8s= %20d", "NAXIS2", height),
+		fmt.Sprintf("%-8s= %20d", "PCOUNT", 0),
+		fmt.Sprintf("%-8s= %20d", "GCOUNT", 1),
+		fmt.Sprintf("%-8s", "END"),
+	})
+	for y := 0; y < height; y++ {
+		for x := 0; x < width; x++ {
+			if err := binary.Write(&data, binary.BigEndian, float64(10+x+y)); err != nil {
 				t.Fatal(err)
 			}
 		}

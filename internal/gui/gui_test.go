@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	qt "github.com/mappu/miqt/qt6"
+	"image-signer/internal/annotator"
 )
 
 func TestFontSizeOptions(t *testing.T) {
@@ -118,6 +119,45 @@ func TestUpdateAutoValue(t *testing.T) {
 				t.Errorf("updateAutoValue() = %q, want %q", got, test.want)
 			}
 		})
+	}
+}
+
+func TestConflictingFITSMetadata(t *testing.T) {
+	detected := annotator.Metadata{
+		DateTime:   "2026-12-05T13:10:57",
+		Instrument: "ASI585MC",
+		Exposure:   "300 s",
+	}
+	conflicts := conflictingFITSMetadata(
+		"2026-12-04 20:00:00",
+		"Manual Camera",
+		"300 s",
+		detected,
+	)
+	if len(conflicts) != 2 {
+		t.Fatalf("conflicts = %#v, want date/time and instrument", conflicts)
+	}
+	if conflicts[0].Label != "Date/time" || conflicts[1].Label != "Instrument" {
+		t.Errorf("conflict labels = %q, %q", conflicts[0].Label, conflicts[1].Label)
+	}
+
+	if got := conflictingFITSMetadata("", "", "", detected); len(got) != 0 {
+		t.Errorf("blank GUI values should not create conflicts: %#v", got)
+	}
+	detected.DateTime = ""
+	if got := conflictingFITSMetadata("2026-12-04 20:00:00", "", "", detected); len(got) != 0 {
+		t.Errorf("blank FITS values should not create conflicts: %#v", got)
+	}
+}
+
+func TestFITSExtension(t *testing.T) {
+	for _, path := range []string{"image.fit", "image.fits", "image.fts"} {
+		if !isFITSExtension(path) {
+			t.Errorf("isFITSExtension(%q) = false, want true", path)
+		}
+	}
+	if isFITSExtension("image.tif") {
+		t.Error("isFITSExtension(\"image.tif\") = true, want false")
 	}
 }
 
