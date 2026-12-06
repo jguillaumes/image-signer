@@ -164,3 +164,7 @@ including GPS coordinates when available.
 - **Textbox too large:** shorten the metadata values or use a larger image.
 
 For build, test, and implementation details, see [TECHNICAL.md](./TECHNICAL.md).
+
+## License
+
+Image Signer is dedicated to the public domain under [CC0 1.0 Universal](./LICENSE).

@@ -27,6 +27,7 @@ Notable project changes are recorded here by release version.
   copies.
 - A build script for compressed, ad-hoc-signed macOS arm64 DMGs; packages are
   not notarized.
+- Public-domain release under Creative Commons CC0 1.0 Universal.
 - Beginner-oriented source comments explaining the CLI/GUI flow and image
   processing implementations.
 - FITS support through CFITSIO and TIFF raster support.
