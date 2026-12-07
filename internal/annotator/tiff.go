@@ -3,6 +3,7 @@ package annotator
 import (
 	"fmt"
 	"image"
+	"image/color"
 	"image/draw"
 	"os"
 	"path/filepath"
@@ -26,15 +27,10 @@ func annotateTIFF(input, output string, cfg Config) error {
 		return fmt.Errorf("close TIFF: %w", closeErr)
 	}
 
-	bounds := source.Bounds()
-	overlay, placement, err := makeOverlay(bounds.Dx(), bounds.Dy(), cfg)
+	canvas, err := compositeAnnotation(source, cfg, nil)
 	if err != nil {
 		return err
 	}
-	canvas := image.NewNRGBA(bounds)
-	draw.Draw(canvas, bounds, source, bounds.Min, draw.Src)
-	placement = placement.Add(bounds.Min)
-	draw.Draw(canvas, placement, overlay, image.Point{}, draw.Over)
 
 	return writeNewOutput(output, cfg.Overwrite, func(temporaryPath string) error {
 		result, err := os.OpenFile(temporaryPath, os.O_WRONLY|os.O_TRUNC, 0)
@@ -51,6 +47,24 @@ func annotateTIFF(input, output string, cfg Config) error {
 		}
 		return nil
 	})
+}
+
+func compositeAnnotation(source image.Image, cfg Config, background color.Color) (*image.NRGBA, error) {
+	bounds := source.Bounds()
+	overlay, placement, err := makeOverlay(bounds.Dx(), bounds.Dy(), cfg)
+	if err != nil {
+		return nil, err
+	}
+	canvas := image.NewNRGBA(bounds)
+	if background != nil {
+		draw.Draw(canvas, bounds, &image.Uniform{C: background}, image.Point{}, draw.Src)
+		draw.Draw(canvas, bounds, source, bounds.Min, draw.Over)
+	} else {
+		draw.Draw(canvas, bounds, source, bounds.Min, draw.Src)
+	}
+	placement = placement.Add(bounds.Min)
+	draw.Draw(canvas, placement, overlay, image.Point{}, draw.Over)
+	return canvas, nil
 }
 
 // writeNewOutput writes to a temporary file beside the destination, then publishes

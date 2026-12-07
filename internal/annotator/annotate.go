@@ -36,6 +36,11 @@ type Config struct {
 	Input  string // Source image path.
 	Output string // New image path; it must differ from Input.
 	Corner string // One of the four image corners.
+	// SaveAsJPEG requests a rendered JPEG copy instead of a same-format copy.
+	SaveAsJPEG bool
+	// JPEGQuality is the JPEG encoder quality from 10 to 100 in steps of 10.
+	// Zero selects the default quality.
+	JPEGQuality int
 
 	FontSize  int         // Requested text size in points.
 	FontColor color.Color // Color used for the rendered text.
@@ -58,6 +63,13 @@ func Annotate(cfg Config) error {
 	}
 	if cfg.BoxWidthPercent < 0 || cfg.BoxWidthPercent > 100 {
 		return errors.New("textbox width must be between 1 and 100 percent")
+	}
+	if cfg.SaveAsJPEG {
+		quality, err := normalizeJPEGQuality(cfg.JPEGQuality)
+		if err != nil {
+			return err
+		}
+		cfg.JPEGQuality = quality
 	}
 	switch cfg.Corner {
 	case "top-left", "top-right", "bottom-left", "bottom-right":
@@ -94,19 +106,38 @@ func Annotate(cfg Config) error {
 	if err != nil {
 		return fmt.Errorf("output path: %w", err)
 	}
-	if inputFormat != outputFormat {
+	if cfg.SaveAsJPEG && outputFormat != "jpeg" {
+		return errors.New("JPEG output path must use a .jpg or .jpeg extension")
+	}
+	if !cfg.SaveAsJPEG && inputFormat != outputFormat {
 		return errors.New("output must use the same image format as the input")
 	}
 
 	// Both writers use the same overlay builder but handle image pixels differently.
 	switch inputFormat {
 	case "tiff":
+		if cfg.SaveAsJPEG {
+			return annotateJPEG(input, output, cfg)
+		}
 		return annotateTIFF(input, output, cfg)
 	case "fits":
+		if cfg.SaveAsJPEG {
+			return annotateJPEG(input, output, cfg)
+		}
 		return annotateFITS(input, output, cfg)
 	default:
 		return fmt.Errorf("unsupported image format %q", inputFormat)
 	}
+}
+
+func normalizeJPEGQuality(quality int) (int, error) {
+	if quality == 0 {
+		return defaultJPEGQuality, nil
+	}
+	if quality < 10 || quality > 100 || quality%10 != 0 {
+		return 0, fmt.Errorf("JPEG quality must be from 10 to 100 in increments of 10, got %d", quality)
+	}
+	return quality, nil
 }
 
 // DefaultOutputPath returns the input path with "_annotated" added to its basename.
@@ -116,6 +147,13 @@ func DefaultOutputPath(input string) string {
 	return base + "_annotated" + ext
 }
 
+// DefaultJPEGOutputPath returns the input path with "_annotated.jpg" added.
+func DefaultJPEGOutputPath(input string) string {
+	ext := filepath.Ext(input)
+	base := strings.TrimSuffix(input, ext)
+	return base + "_annotated.jpg"
+}
+
 // imageFormat chooses a supported format from the file extension.
 func imageFormat(path string) (string, error) {
 	switch strings.ToLower(filepath.Ext(path)) {
@@ -123,8 +161,10 @@ func imageFormat(path string) (string, error) {
 		return "tiff", nil
 	case ".fits", ".fit", ".fts":
 		return "fits", nil
+	case ".jpg", ".jpeg":
+		return "jpeg", nil
 	default:
-		return "", fmt.Errorf("unsupported image extension %q (expected TIFF or FITS)", filepath.Ext(path))
+		return "", fmt.Errorf("unsupported image extension %q (expected TIFF, FITS, or JPEG)", filepath.Ext(path))
 	}
 }
 

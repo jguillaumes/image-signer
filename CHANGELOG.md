@@ -2,6 +2,16 @@
 
 Notable project changes are recorded here by release version.
 
+## 1.0.0 - 2026-12-07
+
+### Added
+
+- Full-row processing textbox and an option to export annotated TIFF or FITS
+  images as JPEGs with selectable 10-100% quality in 10% increments (default
+  80%).
+- Button to open the selected output directory in the system file navigator.
+- The input file selector remembers the last-selected file type filter.
+
 ## 1.0.0-rc.1 - 2026-12-06
 
 ### Fixed

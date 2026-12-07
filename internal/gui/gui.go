@@ -15,6 +15,12 @@ import (
 	"image-signer/internal/annotator"
 )
 
+const (
+	fitsInputFilter = "FITS images (*.fits *.fit *.fts)"
+	tiffInputFilter = "TIFF images (*.tif *.tiff)"
+	allInputFilter  = "All files (*)"
+)
+
 // Run builds the Image Signer window and runs Qt's event loop until it closes.
 func Run() error {
 	qt.NewQApplication([]string{os.Args[0]})
@@ -23,7 +29,7 @@ func Run() error {
 
 	window := qt.NewQWidget2()
 	window.SetWindowTitle("Image Signer")
-	window.SetFixedSize2(700, 620)
+	window.SetFixedSize2(700, 680)
 	if iconPath := findAppIcon(); iconPath != "" {
 		appIcon := qt.NewQIcon4(iconPath)
 		window.SetWindowIcon(appIcon)
@@ -42,6 +48,7 @@ func Run() error {
 	output := qt.NewQLineEdit2()
 	output.SetPlaceholderText("Annotated copy path")
 	initialDirectory := readSettingString(settings, "initial-directory", "")
+	selectedInputFilter := inputFileFilterOption(readSettingString(settings, "input-file-filter", fitsInputFilter))
 	rememberInitialDirectory := func(directory string) {
 		initialDirectory = directory
 		writeSettingString(settings, "initial-directory", directory)
@@ -56,9 +63,28 @@ func Run() error {
 	fileForm.AddRow4("Input image", inputRow.QLayout)
 	outputRow := qt.NewQHBoxLayout2()
 	browseOutput := qt.NewQPushButton3("Choose folder...")
+	openOutputFolder := qt.NewQPushButton3("Open folder")
 	outputRow.AddWidget(output.QWidget)
 	outputRow.AddWidget(browseOutput.QWidget)
+	outputRow.AddWidget(openOutputFolder.QWidget)
 	fileForm.AddRow4("Output copy", outputRow.QLayout)
+	saveAsJPEG := qt.NewQCheckBox3("Save annotated copy as JPEG")
+	saveAsJPEG.SetChecked(readSettingInt(settings, "save-as-jpeg", 0) != 0)
+	jpegQuality := jpegQualityOption(readSettingInt(settings, "jpeg-quality", 80))
+	jpegQualityLabel := qt.NewQLabel3(fmt.Sprintf("JPEG quality: %d%%", jpegQuality))
+	jpegQualitySlider := qt.NewQSlider3(qt.Horizontal)
+	jpegQualitySlider.SetRange(1, 10)
+	jpegQualitySlider.SetSingleStep(1)
+	jpegQualitySlider.SetPageStep(1)
+	jpegQualitySlider.SetTickInterval(1)
+	jpegQualitySlider.SetTickPosition(qt.QSlider__TicksBelow)
+	jpegQualitySlider.SetValue(jpegQuality / 10)
+	jpegQualitySlider.SetEnabled(saveAsJPEG.IsChecked())
+	jpegOptions := qt.NewQHBoxLayout2()
+	jpegOptions.AddWidget(saveAsJPEG.QWidget)
+	jpegOptions.AddWidget(jpegQualitySlider.QWidget)
+	jpegOptions.AddWidget(jpegQualityLabel.QWidget)
+	fileForm.AddRowWithLayout(jpegOptions.QLayout)
 	root.AddWidget(fileGroup.QWidget)
 
 	titleField := qt.NewQLineEdit3(readSettingString(settings, "title", ""))
@@ -108,16 +134,19 @@ func Run() error {
 	grid.SetColumnStretch(3, 1)
 	addPair(grid, 0, "Title", titleField.QWidget, "Date/time", dateTime.QWidget)
 	addPair(grid, 1, "Location", location.QWidget, "Instrument", instrument.QWidget)
-	addPair(grid, 2, "Exposure", exposure.QWidget, "Processing", processing.QWidget)
-	addPair(grid, 3, "Author", author.QWidget, "Copyright", copyright.QWidget)
-	addPair(grid, 4, "Textbox corner", corner.QWidget, "Font size", fontSize.QWidget)
-	grid.AddWidget2(qt.NewQLabel3("Textbox width").QWidget, 5, 0)
-	grid.AddWidget2(textboxWidth.QWidget, 5, 1)
-	grid.AddWidget2(qt.NewQLabel3("Font color").QWidget, 5, 2)
+	grid.AddWidget2(qt.NewQLabel3("Exposure").QWidget, 2, 0)
+	grid.AddWidget2(exposure.QWidget, 2, 1)
+	grid.AddWidget3(qt.NewQLabel3("Processing").QWidget, 3, 0, 1, 1)
+	grid.AddWidget3(processing.QWidget, 3, 1, 1, 3)
+	addPair(grid, 4, "Author", author.QWidget, "Copyright", copyright.QWidget)
+	addPair(grid, 5, "Textbox corner", corner.QWidget, "Font size", fontSize.QWidget)
+	grid.AddWidget2(qt.NewQLabel3("Textbox width").QWidget, 6, 0)
+	grid.AddWidget2(textboxWidth.QWidget, 6, 1)
+	grid.AddWidget2(qt.NewQLabel3("Font color").QWidget, 6, 2)
 	colorRow := qt.NewQHBoxLayout2()
 	colorRow.AddWidget(fontSwatch.QWidget)
 	colorRow.AddWidget(chooseFontColor.QWidget)
-	grid.AddLayout(colorRow.QLayout, 5, 3)
+	grid.AddLayout(colorRow.QLayout, 6, 3)
 	root.AddWidget(annotationGroup.QWidget)
 
 	status := qt.NewQLabel3("Original image files are never modified.")
@@ -130,6 +159,12 @@ func Run() error {
 
 	autoMetadata := annotator.Metadata{DateTime: dateTime.Text()}
 	autoOutput := ""
+	defaultOutputPath := func(path string) string {
+		if saveAsJPEG.IsChecked() {
+			return annotator.DefaultJPEGOutputPath(path)
+		}
+		return annotator.DefaultOutputPath(path)
+	}
 	updatingFromMetadata := false
 	persistField := func(key string, value string) {
 		if !updatingFromMetadata {
@@ -142,6 +177,29 @@ func Run() error {
 	processing.OnTextChanged(func() { persistField("processing", processing.ToPlainText()) })
 	author.OnTextChanged(func(value string) { persistField("author", value) })
 	copyright.OnTextChanged(func(value string) { persistField("copyright", value) })
+	saveAsJPEG.OnToggled(func(checked bool) {
+		preference := 0
+		if checked {
+			preference = 1
+		}
+		writeSettingInt(settings, "save-as-jpeg", preference)
+		jpegQualitySlider.SetEnabled(checked)
+		if input.Text() == "" {
+			return
+		}
+		currentOutput := output.Text()
+		if currentOutput == "" || currentOutput == autoOutput {
+			autoOutput = defaultOutputPath(input.Text())
+			output.SetText(autoOutput)
+			return
+		}
+		output.SetText(outputPathForFormat(currentOutput, input.Text(), checked))
+	})
+	jpegQualitySlider.OnValueChanged(func(step int) {
+		jpegQuality = step * 10
+		jpegQualityLabel.SetText(fmt.Sprintf("JPEG quality: %d%%", jpegQuality))
+		writeSettingInt(settings, "jpeg-quality", jpegQuality)
+	})
 	fontSize.OnActivated(func(index int) {
 		size, err := selectedFontSize(fontSize.ItemText(index))
 		if err != nil {
@@ -270,20 +328,27 @@ func Run() error {
 		autoMetadata = detected
 	}
 	browseInput.OnClicked(func() {
-		path := qt.QFileDialog_GetOpenFileName4(
-			window,
-			"Select a FITS or TIFF image",
-			initialDirectory,
-			"FITS images (*.fits *.fit *.fts);;TIFF images (*.tif *.tiff);;All files (*)",
-		)
-		if path == "" {
+		dialog := qt.NewQFileDialog5(window, "Select a FITS or TIFF image", initialDirectory)
+		defer dialog.Delete()
+		dialog.SetNameFilters([]string{fitsInputFilter, tiffInputFilter, allInputFilter})
+		dialog.SelectNameFilter(selectedInputFilter)
+		dialog.SetFileMode(qt.QFileDialog__ExistingFile)
+		dialog.SetAcceptMode(qt.QFileDialog__AcceptOpen)
+		result := dialog.Exec()
+		if selectedFilter := dialog.SelectedNameFilter(); selectedFilter != "" {
+			selectedInputFilter = inputFileFilterOption(selectedFilter)
+			writeSettingString(settings, "input-file-filter", selectedInputFilter)
+		}
+		selectedFiles := dialog.SelectedFiles()
+		if result != int(qt.QDialog__Accepted) || len(selectedFiles) == 0 {
 			return
 		}
+		path := selectedFiles[0]
 		rememberInitialDirectory(filepath.Dir(path))
 		input.SetText(path)
 		showMetadata(path)
 		if output.Text() == "" || output.Text() == autoOutput {
-			autoOutput = annotator.DefaultOutputPath(path)
+			autoOutput = defaultOutputPath(path)
 			output.SetText(autoOutput)
 		}
 	})
@@ -294,16 +359,40 @@ func Run() error {
 		}
 		rememberInitialDirectory(folder)
 		name := "annotated-image.fits"
+		if saveAsJPEG.IsChecked() {
+			name = "annotated-image.jpg"
+		}
 		if input.Text() != "" {
-			name = filepath.Base(annotator.DefaultOutputPath(input.Text()))
+			name = filepath.Base(defaultOutputPath(input.Text()))
 		}
 		output.SetText(filepath.Join(folder, name))
 		autoOutput = output.Text()
 	})
+	openOutputFolder.OnClicked(func() {
+		folder, err := outputFolderPath(output.Text(), initialDirectory)
+		if err != nil {
+			showError(window, "Could not locate output folder", err)
+			return
+		}
+		info, err := os.Stat(folder)
+		if err != nil {
+			showError(window, "Could not access output folder", fmt.Errorf("access output folder %q: %w", folder, err))
+			return
+		}
+		if !info.IsDir() {
+			showError(window, "Could not access output folder", fmt.Errorf("output folder path is not a directory: %s", folder))
+			return
+		}
+		url := qt.QUrl_FromLocalFile(folder)
+		defer url.Delete()
+		if !qt.QDesktopServices_OpenUrl(url) {
+			showError(window, "Could not open output folder", fmt.Errorf("the system file navigator could not open %s", folder))
+		}
+	})
 
 	create.OnClicked(func() {
 		if output.Text() == "" && input.Text() != "" {
-			autoOutput = annotator.DefaultOutputPath(input.Text())
+			autoOutput = defaultOutputPath(input.Text())
 			output.SetText(autoOutput)
 		}
 		overwrite := false
@@ -338,6 +427,8 @@ func Run() error {
 			Input:           input.Text(),
 			Output:          output.Text(),
 			Corner:          corner.CurrentText(),
+			SaveAsJPEG:      saveAsJPEG.IsChecked(),
+			JPEGQuality:     jpegQuality,
 			FontSize:        size,
 			FontColor:       fontColor,
 			BoxWidthPercent: widthPercent,
@@ -385,6 +476,44 @@ func Run() error {
 		return fmt.Errorf("save GUI preferences (Qt settings status %d)", settings.Status())
 	}
 	return nil
+}
+
+func outputPathForFormat(path, input string, saveAsJPEG bool) string {
+	extension := filepath.Ext(path)
+	if saveAsJPEG {
+		return strings.TrimSuffix(path, extension) + ".jpg"
+	}
+	return strings.TrimSuffix(path, extension) + filepath.Ext(input)
+}
+
+func outputFolderPath(outputPath, fallback string) (string, error) {
+	if outputPath = strings.TrimSpace(outputPath); outputPath != "" {
+		return filepath.Dir(outputPath), nil
+	}
+	if fallback != "" {
+		return fallback, nil
+	}
+	workingDirectory, err := os.Getwd()
+	if err != nil {
+		return "", fmt.Errorf("get current directory: %w", err)
+	}
+	return workingDirectory, nil
+}
+
+func jpegQualityOption(value int) int {
+	if value < 10 || value > 100 || value%10 != 0 {
+		return 80
+	}
+	return value
+}
+
+func inputFileFilterOption(value string) string {
+	switch value {
+	case fitsInputFilter, tiffInputFilter, allInputFilter:
+		return value
+	default:
+		return fitsInputFilter
+	}
 }
 
 func findAppIcon() string {

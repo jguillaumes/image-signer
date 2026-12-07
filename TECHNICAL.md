@@ -33,9 +33,9 @@ CLI or GUI. `internal/gui/gui.go` builds the Qt form, loads platform settings,
 detects image metadata, and starts annotation on a worker goroutine. A Qt
 timer brings the result back to the event loop before changing widgets. The
 shared validation and textbox rendering are in `internal/annotator/annotate.go`.
-Format-specific code is in `fits.go` and `tiff.go`; the TIFF metadata parser
-is in `tiff_metadata.go`. FITS uses cgo to call CFITSIO, so `fits.go` also
-shows how Go values and errors cross that boundary.
+Format-specific code is in `fits.go`, `tiff.go`, and `jpeg.go`; the TIFF
+metadata parser is in `tiff_metadata.go`. FITS uses cgo to call CFITSIO, so
+`fits.go` also shows how Go values and errors cross that boundary.
 
 ## Build and verification
 
@@ -64,7 +64,7 @@ Build from an exact Git tag, or supply a version explicitly:
 
 ```sh
 ./scripts/build-macos-dmg.sh
-./scripts/build-macos-dmg.sh 1.0.0-rc.1
+./scripts/build-macos-dmg.sh 1.0.0
 ```
 
 The script creates an ad-hoc-signed app bundle in `build/` and a compressed
@@ -78,7 +78,8 @@ macOS may require users to approve it on first launch.
 2. `ReadMetadata` best-effort reads known metadata from the input; GUI values
    that have been manually changed are preserved, and explicit CLI values win.
 3. `Annotate` validates required paths, font size, corner, path distinction,
-   output nonexistence, and matching input/output formats.
+   output nonexistence, and output format. Output normally matches the input;
+   the JPEG option permits either supported input format to produce JPEG.
 4. `makeOverlay` creates transparent pixels with only the colored glyphs. It
    wraps long lines and reduces the requested font size down to 7 if required.
 5. The format-specific writer renders the overlay and publishes a new file.
@@ -92,11 +93,13 @@ TIFF/EXIF GPS coordinates. Processing has no reliable cross-format standard,
 so it remains user-entered.
 
 The GUI persists manually entered title, location, instrument, processing,
-author, copyright, font color, font size, textbox width, textbox corner, and
-the last-used file-dialog directory through Qt's `QSettings` API. Auto-filled
-metadata does not update these preferences. Qt chooses the per-user settings
-location for the current OS. `settings_bridge.cpp` performs string-key
-operations in C++ so each `QString` remains alive while `QSettings` uses it;
+author, copyright, font color, font size, textbox width, textbox corner, JPEG
+export selection and quality, the last-selected input file type, and the
+last-used file-dialog directory through Qt's `QSettings` API. Auto-filled
+metadata does not update these preferences. Qt
+chooses the per-user settings location for the current OS.
+`settings_bridge.cpp` performs string-key operations in C++ so each `QString`
+remains alive while `QSettings` uses it;
 MIQT's generated `QAnyStringView` convenience wrapper does not retain the
 temporary backing string.
 
@@ -107,7 +110,7 @@ percentage from 1 to 100; the default is 20%.
 The default font color is white. The GUI uses Qt's color dialog and the CLI
 accepts a six-digit `#RRGGBB` color.
 
-The GUI uses a compact fixed 700x620 window and Qt Widgets. Controls and
+The GUI uses a compact fixed 700x680 window and Qt Widgets. Controls and
 standard dialogs use Qt's platform style; the GUI does not apply custom
 styling to the controls.
 
@@ -132,6 +135,15 @@ writing; preserve the untouched input for quantitative use.
 transparent text overlay, and encodes a new TIFF using Deflate compression.
 The TIFF output retains the chosen RGB font color. The current writer
 does not preserve metadata tags or source compression choices.
+
+### JPEG implementation
+
+`jpeg.go` creates a rendered JPEG at the selected quality (10-100 in steps of
+10, default 80) from either a decoded TIFF or the first supported FITS image
+HDU. FITS values are linearly stretched across the finite input range; scalar
+images become grayscale and three-plane images become RGB with FITS row order
+converted to top-down raster order. Transparent TIFF pixels are flattened
+onto white before encoding. JPEG output does not preserve source metadata.
 
 ### Output safety
 

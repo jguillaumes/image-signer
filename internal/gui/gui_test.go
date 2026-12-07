@@ -161,6 +161,87 @@ func TestFITSExtension(t *testing.T) {
 	}
 }
 
+func TestOutputPathForFormat(t *testing.T) {
+	tests := []struct {
+		path       string
+		input      string
+		saveAsJPEG bool
+		want       string
+	}{
+		{path: "/tmp/annotated.tif", input: "/tmp/source.tif", saveAsJPEG: true, want: "/tmp/annotated.jpg"},
+		{path: "/tmp/annotated.jpg", input: "/tmp/source.fits", want: "/tmp/annotated.fits"},
+		{path: "/tmp/annotated", input: "/tmp/source.tiff", saveAsJPEG: true, want: "/tmp/annotated.jpg"},
+	}
+	for _, test := range tests {
+		if got := outputPathForFormat(test.path, test.input, test.saveAsJPEG); got != test.want {
+			t.Errorf("outputPathForFormat(%q, %q, %t) = %q, want %q",
+				test.path, test.input, test.saveAsJPEG, got, test.want)
+		}
+	}
+}
+
+func TestOutputFolderPath(t *testing.T) {
+	tests := []struct {
+		name       string
+		outputPath string
+		fallback   string
+		want       string
+	}{
+		{name: "uses output parent", outputPath: filepath.Join("results", "image.jpg"), fallback: "other", want: "results"},
+		{name: "uses fallback for empty output", fallback: "recent-folder", want: "recent-folder"},
+		{name: "uses current directory when no paths are set", want: "."},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := outputFolderPath(test.outputPath, test.fallback)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if test.want == "." {
+				currentDirectory, err := filepath.Abs(".")
+				if err != nil {
+					t.Fatal(err)
+				}
+				got, err = filepath.Abs(got)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got != currentDirectory {
+					t.Errorf("outputFolderPath() = %q, want current directory %q", got, currentDirectory)
+				}
+				return
+			}
+			if got != test.want {
+				t.Errorf("outputFolderPath() = %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
+func TestJPEGQualityOption(t *testing.T) {
+	for _, quality := range []int{10, 40, 80, 100} {
+		if got := jpegQualityOption(quality); got != quality {
+			t.Errorf("jpegQualityOption(%d) = %d, want %d", quality, got, quality)
+		}
+	}
+	for _, quality := range []int{0, 9, 41, 101} {
+		if got := jpegQualityOption(quality); got != 80 {
+			t.Errorf("jpegQualityOption(%d) = %d, want default 80", quality, got)
+		}
+	}
+}
+
+func TestInputFileFilterOption(t *testing.T) {
+	for _, filter := range []string{fitsInputFilter, tiffInputFilter, allInputFilter} {
+		if got := inputFileFilterOption(filter); got != filter {
+			t.Errorf("inputFileFilterOption(%q) = %q, want %q", filter, got, filter)
+		}
+	}
+	if got := inputFileFilterOption("unknown"); got != fitsInputFilter {
+		t.Errorf("inputFileFilterOption(unknown) = %q, want default %q", got, fitsInputFilter)
+	}
+}
+
 func TestQtSettingsRoundTrip(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.ini")
 	settings := qt.NewQSettings4(path, qt.QSettings__IniFormat)
