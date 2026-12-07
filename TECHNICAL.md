@@ -82,8 +82,8 @@ for common distributions. The Flatpak manifest is
 the KDE 6.10 runtime. Both Linux artifacts target amd64.
 
 The workflow builds all three packages for pull requests to `master`, pushes
-to `master`, version tags, and manual dispatches. Artifacts are attached to
-the workflow run.
+to `master`, and manual dispatches. When a GitHub Release is published, it
+builds the same packages and attaches them to that release.
 
 ## Processing flow
 

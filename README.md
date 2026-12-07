@@ -102,9 +102,10 @@ exists, it asks before replacing it.
 
 ## Linux release packages
 
-Linux x86_64 releases provide a Flatpak bundle and a binary `.tar.gz`. The
-tarball contains distro-specific dependency installation commands for Debian/
-Ubuntu, Fedora, Arch Linux, and openSUSE; see
+Newly published GitHub releases include Linux x86_64 Flatpak and binary
+`.tar.gz` assets alongside the macOS DMG. The tarball contains distro-specific
+dependency installation commands for Debian/Ubuntu, Fedora, Arch Linux, and
+openSUSE; see
 [the Linux package instructions](./packaging/linux/README.txt). The Flatpak
 uses the KDE runtime and can be installed with Flatpak from the downloaded
 bundle.

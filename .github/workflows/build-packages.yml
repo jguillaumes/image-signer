@@ -5,7 +5,8 @@ on:
     branches: [master]
   push:
     branches: [master]
-    tags: ["v*"]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -138,3 +139,37 @@ jobs:
           name: ImageSigner-linux-amd64-flatpak
           path: ${{ runner.temp }}/ImageSigner-*-linux-amd64.flatpak
           if-no-files-found: error
+
+  publish-release:
+    name: Attach packages to GitHub Release
+    if: github.event_name == 'release'
+    needs:
+      - macos-arm64
+      - linux-amd64-tarball
+      - linux-amd64-flatpak
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ImageSigner-macos-arm64
+          path: release-assets/macos-arm64
+      - uses: actions/download-artifact@v4
+        with:
+          name: ImageSigner-linux-amd64-tarball
+          path: release-assets/linux-amd64-tarball
+      - uses: actions/download-artifact@v4
+        with:
+          name: ImageSigner-linux-amd64-flatpak
+          path: release-assets/linux-amd64-flatpak
+      - name: Upload assets to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release upload "$RELEASE_TAG" \
+            release-assets/macos-arm64/* \
+            release-assets/linux-amd64-tarball/* \
+            release-assets/linux-amd64-flatpak/* \
+            --clobber
