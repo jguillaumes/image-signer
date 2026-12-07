@@ -80,6 +80,41 @@ provide a broadly compatible glibc baseline. The archive includes
 `packaging/linux/README.txt` with runtime dependency installation commands
 for common distributions and a copy of `LICENSE`. Build the same tarball
 locally on Linux amd64 with `./scripts/build-linux-tarball.sh 1.0.0`.
+On macOS, a persistent Podman builder named
+`image-signer-linux-amd64-builder` can provide the Debian 12 environment.
+Create it once from the repository root and install its build dependencies
+and Go toolchain:
+
+```sh
+podman run -d --name image-signer-linux-amd64-builder \
+  --restart=unless-stopped --platform linux/amd64 \
+  -v "$PWD:/workspace" -w /workspace debian:12-slim sleep infinity
+podman exec image-signer-linux-amd64-builder /bin/bash -lc '
+  apt-get update &&
+  DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    build-essential ca-certificates curl git libcfitsio-dev pkg-config qt6-base-dev tar
+'
+podman exec image-signer-linux-amd64-builder /bin/bash -lc '
+  curl -fsSL -o /tmp/go.tar.gz https://go.dev/dl/go1.26.1.linux-amd64.tar.gz &&
+  printf "%s  %s\n" \
+    031f088e5d955bab8657ede27ad4e3bc5b7c1ba281f05f245bcc304f327c987a \
+    /tmp/go.tar.gz | sha256sum -c - &&
+  tar -C /usr/local -xzf /tmp/go.tar.gz &&
+  ln -sf /usr/local/go/bin/go /usr/local/bin/go &&
+  rm /tmp/go.tar.gz
+'
+```
+
+Repeat builds reuse the container's installed packages and Go module cache:
+
+```sh
+podman exec --workdir /workspace --env GOFLAGS=-p=1 --env GOMAXPROCS=1 \
+  image-signer-linux-amd64-builder ./scripts/build-linux-tarball.sh 1.0.0
+```
+
+The low-parallelism settings help on Podman machines with limited memory. The
+tarball is written to `dist/`.
+
 The Flatpak manifest is `org.jguillaumes.image-signer.yml`; it builds CFITSIO
 into the app, uses the KDE 6.10 runtime, and installs `LICENSE` under
 `/app/share/licenses/org.jguillaumes.image-signer/`. Both Linux artifacts
