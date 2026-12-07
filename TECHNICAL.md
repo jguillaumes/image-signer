@@ -82,8 +82,18 @@ for common distributions and a copy of `LICENSE`. Build the same tarball
 locally on Linux amd64 with `./scripts/build-linux-tarball.sh 1.0.0`.
 On macOS, a persistent Podman builder named
 `image-signer-linux-amd64-builder` can provide the Debian 12 environment.
-Create it once from the repository root and install its build dependencies
-and Go toolchain:
+On Apple Silicon, the amd64 build runs under emulation and the Qt bindings
+need substantial memory. Configure the Podman machine with 8 GiB before
+building (adjust as appropriate for the host):
+
+```sh
+podman machine stop
+podman machine set --memory 8192
+podman machine start
+```
+
+Create the container once from the repository root and install its build
+dependencies and Go toolchain:
 
 ```sh
 podman run -d --name image-signer-linux-amd64-builder \
@@ -105,15 +115,16 @@ podman exec image-signer-linux-amd64-builder /bin/bash -lc '
 '
 ```
 
-Repeat builds reuse the container's installed packages and Go module cache:
+Repeat builds reuse the container's installed packages and Go module cache.
+Keep the Go build serialized to limit peak memory:
 
 ```sh
 podman exec --workdir /workspace --env GOFLAGS=-p=1 --env GOMAXPROCS=1 \
+  --env GOGC=20 --env GOMEMLIMIT=6GiB \
   image-signer-linux-amd64-builder ./scripts/build-linux-tarball.sh 1.0.0
 ```
 
-The low-parallelism settings help on Podman machines with limited memory. The
-tarball is written to `dist/`.
+The tarball is written to `dist/`.
 
 The Flatpak manifest is `org.jguillaumes.image-signer.yml`; it builds CFITSIO
 into the app, uses the KDE 6.10 runtime, and installs `LICENSE` under
