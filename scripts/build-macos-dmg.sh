@@ -129,6 +129,7 @@ trap 'rm -rf "$STAGING"' EXIT
 mkdir -p "$STAGING"
 ditto "$APP" "$STAGING/Image Signer.app"
 ln -s /Applications "$STAGING/Applications"
+cp "$ROOT/LICENSE" "$STAGING/LICENSE"
 
 hdiutil create -volname "Image Signer" -srcfolder "$STAGING" \
   -ov -format UDZO "$DMG"

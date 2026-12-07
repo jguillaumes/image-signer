@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Image Signer
+Comment=Annotate FITS and TIFF images with metadata
+Exec=image-signer
+Icon=org.jguillaumes.image-signer
+Terminal=false
+Categories=Graphics;Science;
+StartupNotify=true

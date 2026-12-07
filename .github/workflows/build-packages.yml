@@ -1,0 +1,167 @@
+name: Build packages
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos-arm64:
+    name: macOS arm64 DMG
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Install build dependencies
+        run: brew install cfitsio qtbase
+      - name: Determine package version
+        id: version
+        shell: bash
+        run: |
+          version=0.0.0-ci
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build DMG
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./scripts/build-macos-dmg.sh "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ImageSigner-macos-arm64
+          path: dist/*.dmg
+          if-no-files-found: error
+
+  linux-amd64-tarball:
+    name: Linux amd64 binary tarball
+    runs-on: ubuntu-24.04
+    container: debian:12-slim
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential \
+            ca-certificates \
+            git \
+            libcfitsio-dev \
+            pkg-config \
+            qt6-base-dev
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Determine package version
+        id: version
+        shell: bash
+        run: |
+          version=0.0.0-ci
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build binary tarball
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./scripts/build-linux-tarball.sh "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ImageSigner-linux-amd64-tarball
+          path: dist/ImageSigner-*-linux-amd64.tar.gz
+          if-no-files-found: error
+
+  linux-amd64-flatpak:
+    name: Linux amd64 Flatpak
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Install Flatpak build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+      - name: Install KDE runtime and SDK
+        run: |
+          flatpak remote-add --user --if-not-exists flathub \
+            https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive flathub \
+            org.kde.Platform//6.10 org.kde.Sdk//6.10
+      - name: Prepare offline Go dependencies
+        run: go mod vendor
+      - name: Determine package version
+        id: version
+        shell: bash
+        run: |
+          version=0.0.0-ci
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build Flatpak bundle
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          flatpak-builder --user --force-clean \
+            --repo="$RUNNER_TEMP/flatpak-repo" \
+            --default-branch=stable \
+            "$RUNNER_TEMP/flatpak-build" \
+            org.jguillaumes.image-signer.yml
+          flatpak build-bundle \
+            "$RUNNER_TEMP/flatpak-repo" \
+            "$RUNNER_TEMP/ImageSigner-${VERSION}-linux-amd64.flatpak" \
+            org.jguillaumes.image-signer stable \
+            --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ImageSigner-linux-amd64-flatpak
+          path: ${{ runner.temp }}/ImageSigner-*-linux-amd64.flatpak
+          if-no-files-found: error
+
+  publish-release:
+    name: Attach packages to GitHub Release
+    if: github.event_name == 'release'
+    needs:
+      - macos-arm64
+      - linux-amd64-tarball
+      - linux-amd64-flatpak
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ImageSigner-macos-arm64
+          path: release-assets/macos-arm64
+      - uses: actions/download-artifact@v4
+        with:
+          name: ImageSigner-linux-amd64-tarball
+          path: release-assets/linux-amd64-tarball
+      - uses: actions/download-artifact@v4
+        with:
+          name: ImageSigner-linux-amd64-flatpak
+          path: release-assets/linux-amd64-flatpak
+      - name: Upload assets to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release upload "$RELEASE_TAG" \
+            release-assets/macos-arm64/* \
+            release-assets/linux-amd64-tarball/* \
+            release-assets/linux-amd64-flatpak/* \
+            --clobber

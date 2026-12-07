@@ -1,0 +1,46 @@
+app-id: org.jguillaumes.image-signer
+runtime: org.kde.Platform
+runtime-version: "6.10"
+sdk: org.kde.Sdk
+command: image-signer
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --talk-name=org.freedesktop.portal.Desktop
+modules:
+  - name: cfitsio
+    buildsystem: simple
+    build-commands:
+      - ./configure --prefix=/app
+      - make -j"$(nproc)"
+      - make install
+    sources:
+      - type: archive
+        url: https://codeload.github.com/HEASARC/cfitsio/tar.gz/refs/tags/cfitsio-4.7.0
+        archive-type: tar-gzip
+        mirror-urls:
+          - https://heasarc.gsfc.nasa.gov/FTP/software/fitsio/c/cfitsio-4.7.0.tar.gz
+        sha256: f281ca292407d8682e83a37ea68fce6e1383d2449d923647ea62fa0570c59aee
+        strip-components: 1
+  - name: image-signer
+    buildsystem: simple
+    build-commands:
+      - CGO_ENABLED=1 GOROOT="$PWD/go" "$PWD/go/bin/go" build -buildvcs=false -mod=vendor -o /app/bin/image-signer ./cmd/image-signer
+      - install -Dm644 packaging/linux/org.jguillaumes.image-signer.desktop /app/share/applications/org.jguillaumes.image-signer.desktop
+      - install -Dm644 packaging/linux/org.jguillaumes.image-signer.metainfo.xml /app/share/metainfo/org.jguillaumes.image-signer.metainfo.xml
+      - install -Dm644 assets/AppIcon.svg /app/share/icons/hicolor/scalable/apps/org.jguillaumes.image-signer.svg
+      - install -Dm644 LICENSE /app/share/licenses/org.jguillaumes.image-signer/LICENSE
+    sources:
+      - type: dir
+        path: .
+        skip:
+          - .git
+          - build
+          - dist
+          - image-signer
+      - type: archive
+        url: https://go.dev/dl/go1.26.1.linux-amd64.tar.gz
+        sha256: 031f088e5d955bab8657ede27ad4e3bc5b7c1ba281f05f245bcc304f327c987a
+        strip-components: 0

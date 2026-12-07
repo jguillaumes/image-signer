@@ -100,6 +100,16 @@ The app reports an error if the input cannot be read, the output path is
 invalid, or the textbox cannot fit in the image. If the output already
 exists, it asks before replacing it.
 
+## Linux release packages
+
+Newly published GitHub releases include Linux x86_64 Flatpak and binary
+`.tar.gz` assets alongside the macOS DMG. The tarball contains distro-specific
+dependency installation commands for Debian/Ubuntu, Fedora, Arch Linux, and
+openSUSE; see
+[the Linux package instructions](./packaging/linux/README.txt). The Flatpak
+uses the KDE runtime and can be installed with Flatpak from the downloaded
+bundle. Each package includes a copy of the [LICENSE](./LICENSE).
+
 ## Use the command line
 
 For example:
