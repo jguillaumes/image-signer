@@ -70,16 +70,20 @@ Build from an exact Git tag, or supply a version explicitly:
 The script creates an ad-hoc-signed app bundle in `build/` and a compressed
 DMG in `dist/`, verifies the app signature and DMG checksum, and prints the
 DMG's SHA-256 checksum. The package is not Developer ID signed or notarized;
-macOS may require users to approve it on first launch.
+macOS may require users to approve it on first launch. The DMG includes a
+copy of `LICENSE` beside the app bundle.
 
 ### Linux amd64 packages
 
 The GitHub Actions workflow builds the native binary tarball in Debian 12 to
 provide a broadly compatible glibc baseline. The archive includes
 `packaging/linux/README.txt` with runtime dependency installation commands
-for common distributions. The Flatpak manifest is
-`org.jguillaumes.image-signer.yml`; it builds CFITSIO into the app and uses
-the KDE 6.10 runtime. Both Linux artifacts target amd64.
+for common distributions and a copy of `LICENSE`. Build the same tarball
+locally on Linux amd64 with `./scripts/build-linux-tarball.sh 1.0.0`.
+The Flatpak manifest is `org.jguillaumes.image-signer.yml`; it builds CFITSIO
+into the app, uses the KDE 6.10 runtime, and installs `LICENSE` under
+`/app/share/licenses/org.jguillaumes.image-signer/`. Both Linux artifacts
+target amd64.
 
 The workflow builds all three packages for pull requests to `master`, pushes
 to `master`, and manual dispatches. When a GitHub Release is published, it

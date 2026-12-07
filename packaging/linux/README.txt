@@ -1,9 +1,12 @@
 Image Signer for Linux x86_64
 =============================
 
-This archive contains the Image Signer executable and targets Debian 12 or a
-newer compatible x86_64 Linux distribution. It requires Qt 6 Widgets, Qt's
-platform plugins, and the CFITSIO shared library at runtime.
+This archive contains the Image Signer executable, this guide, and a copy of
+the project LICENSE. The official CI tarball is built on Debian 12 and targets
+Debian 12 or a newer compatible x86_64 Linux distribution. Locally built
+tarballs may require glibc and runtime libraries as new as the build system.
+The application requires Qt 6 Widgets, Qt's platform plugins, and the
+CFITSIO shared library at runtime.
 
 Install the runtime dependencies using your distribution's package manager:
 

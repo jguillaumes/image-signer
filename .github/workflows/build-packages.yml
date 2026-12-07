@@ -75,19 +75,11 @@ jobs:
       - name: Build binary tarball
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        shell: bash
-        run: |
-          package_dir="$RUNNER_TEMP/image-signer-linux-amd64"
-          mkdir -p "$package_dir"
-          go build -buildvcs=false -o "$package_dir/image-signer" ./cmd/image-signer
-          cp packaging/linux/README.txt "$package_dir/README.txt"
-          tar -C "$RUNNER_TEMP" -czf \
-            "$RUNNER_TEMP/ImageSigner-${VERSION}-linux-amd64.tar.gz" \
-            image-signer-linux-amd64
+        run: ./scripts/build-linux-tarball.sh "$VERSION"
       - uses: actions/upload-artifact@v4
         with:
           name: ImageSigner-linux-amd64-tarball
-          path: ${{ runner.temp }}/ImageSigner-*-linux-amd64.tar.gz
+          path: dist/ImageSigner-*-linux-amd64.tar.gz
           if-no-files-found: error
 
   linux-amd64-flatpak:

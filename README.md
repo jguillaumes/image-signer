@@ -108,7 +108,7 @@ dependency installation commands for Debian/Ubuntu, Fedora, Arch Linux, and
 openSUSE; see
 [the Linux package instructions](./packaging/linux/README.txt). The Flatpak
 uses the KDE runtime and can be installed with Flatpak from the downloaded
-bundle.
+bundle. Each package includes a copy of the [LICENSE](./LICENSE).
 
 ## Use the command line
 
