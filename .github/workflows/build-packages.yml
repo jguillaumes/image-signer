@@ -78,7 +78,7 @@ jobs:
         run: |
           package_dir="$RUNNER_TEMP/image-signer-linux-amd64"
           mkdir -p "$package_dir"
-          go build -o "$package_dir/image-signer" ./cmd/image-signer
+          go build -buildvcs=false -o "$package_dir/image-signer" ./cmd/image-signer
           cp packaging/linux/README.txt "$package_dir/README.txt"
           tar -C "$RUNNER_TEMP" -czf \
             "$RUNNER_TEMP/ImageSigner-${VERSION}-linux-amd64.tar.gz" \

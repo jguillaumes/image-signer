@@ -24,7 +24,7 @@ modules:
   - name: image-signer
     buildsystem: simple
     build-commands:
-      - CGO_ENABLED=1 GOROOT="$PWD/go" "$PWD/go/bin/go" build -mod=vendor -o /app/bin/image-signer ./cmd/image-signer
+      - CGO_ENABLED=1 GOROOT="$PWD/go" "$PWD/go/bin/go" build -buildvcs=false -mod=vendor -o /app/bin/image-signer ./cmd/image-signer
       - install -Dm644 packaging/linux/org.jguillaumes.image-signer.desktop /app/share/applications/org.jguillaumes.image-signer.desktop
       - install -Dm644 packaging/linux/org.jguillaumes.image-signer.metainfo.xml /app/share/metainfo/org.jguillaumes.image-signer.metainfo.xml
       - install -Dm644 assets/AppIcon.svg /app/share/icons/hicolor/scalable/apps/org.jguillaumes.image-signer.svg
