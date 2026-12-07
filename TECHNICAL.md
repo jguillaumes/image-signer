@@ -72,6 +72,19 @@ DMG in `dist/`, verifies the app signature and DMG checksum, and prints the
 DMG's SHA-256 checksum. The package is not Developer ID signed or notarized;
 macOS may require users to approve it on first launch.
 
+### Linux amd64 packages
+
+The GitHub Actions workflow builds the native binary tarball in Debian 12 to
+provide a broadly compatible glibc baseline. The archive includes
+`packaging/linux/README.txt` with runtime dependency installation commands
+for common distributions. The Flatpak manifest is
+`org.jguillaumes.image-signer.yml`; it builds CFITSIO into the app and uses
+the KDE 6.10 runtime. Both Linux artifacts target amd64.
+
+The workflow builds all three packages for pull requests to `master`, pushes
+to `master`, version tags, and manual dispatches. Artifacts are attached to
+the workflow run.
+
 ## Processing flow
 
 1. The command or GUI builds an `annotator.Config`.

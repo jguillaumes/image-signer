@@ -100,6 +100,15 @@ The app reports an error if the input cannot be read, the output path is
 invalid, or the textbox cannot fit in the image. If the output already
 exists, it asks before replacing it.
 
+## Linux release packages
+
+Linux x86_64 releases provide a Flatpak bundle and a binary `.tar.gz`. The
+tarball contains distro-specific dependency installation commands for Debian/
+Ubuntu, Fedora, Arch Linux, and openSUSE; see
+[the Linux package instructions](./packaging/linux/README.txt). The Flatpak
+uses the KDE runtime and can be installed with Flatpak from the downloaded
+bundle.
+
 ## Use the command line
 
 For example:

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.jguillaumes.image-signer</id>
+  <name>Image Signer</name>
+  <summary>Annotate FITS and TIFF images with metadata</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>CC0-1.0</project_license>
+  <developer_name>Jordi Guillaumes</developer_name>
+  <description>
+    <p>
+      Add a metadata textbox to FITS or TIFF images using a desktop interface
+      or command line.
+    </p>
+  </description>
+  <launchable type="desktop-id">org.jguillaumes.image-signer.desktop</launchable>
+  <url type="homepage">https://jordi.guillaumes.name</url>
+  <content_rating type="oars-1.1"/>
+</component>
