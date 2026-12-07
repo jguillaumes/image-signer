@@ -19,6 +19,7 @@ modules:
     sources:
       - type: archive
         url: https://codeload.github.com/HEASARC/cfitsio/tar.gz/refs/tags/cfitsio-4.7.0
+        archive-type: tar-gzip
         mirror-urls:
           - https://heasarc.gsfc.nasa.gov/FTP/software/fitsio/c/cfitsio-4.7.0.tar.gz
         sha256: f281ca292407d8682e83a37ea68fce6e1383d2449d923647ea62fa0570c59aee
