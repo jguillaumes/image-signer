@@ -131,9 +131,10 @@ into the app, uses the KDE 6.10 runtime, and installs `LICENSE` under
 `/app/share/licenses/org.jguillaumes.image-signer/`. Both Linux artifacts
 target amd64.
 
-The workflow builds all three packages for pull requests to `master`, pushes
-to `master`, and manual dispatches. When a GitHub Release is published, it
-builds the same packages and attaches them to that release.
+The workflow builds all three packages when manually dispatched or when a
+GitHub Release is published. Only the release event attaches the resulting
+packages to that release. Pull requests and pushes to `master` do not trigger
+this workflow.
 
 ## Processing flow
 
