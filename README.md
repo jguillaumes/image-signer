@@ -10,7 +10,7 @@ command-line interface.
 
 ## GUI mock-up
 
-![Image Signer desktop GUI mock-up](./assets/gui-mockup.svg)
+![Image Signer GUI mock-up with a full-width processing field, JPEG quality slider, and Open folder button](./assets/gui-mockup.svg)
 
 ## What the textbox contains
 
@@ -35,6 +35,12 @@ any whole percentage from 1 to 100; Medium is the default. The textbox
 background is fully transparent, so only the text is drawn over the image.
 Long values wrap to fit. The GUI shows the selected font color as a swatch.
 Copyright text is prefixed with `©` unless it already starts with that symbol.
+The GUI's **Save annotated copy as JPEG** option exports a JPEG instead of
+retaining the input format. Its quality slider ranges from 10% to 100% in
+10% increments and defaults to 80%. FITS images are linearly stretched from
+their finite pixel range for display; RGB FITS cubes retain their three color
+planes. JPEG export flattens transparency onto white and does not preserve
+source metadata.
 
 When you select an input, Image Signer tries to fill these fields from its
 metadata. FITS keywords include `DATE-OBS`, observatory/site names or
@@ -47,8 +53,9 @@ metadata stay empty, except date/time falls back to the current time. You can
 edit any detected value.
 For CLI use, explicitly supplied options take precedence over file metadata.
 The GUI remembers your title, location, instrument, processing, author,
-copyright, font color, font size, textbox width, textbox position, and the
-last-used directory for its file dialogs using Qt's platform settings.
+copyright, font color, font size, textbox width, textbox position, JPEG export
+selection and quality, the last-selected input file type, and the last-used
+directory for its file dialogs using Qt's platform settings.
 Metadata auto-filled from an image is not saved as a preference. The CLI uses
 the Medium (20%) textbox width. The desktop window has a compact fixed size.
 For FITS input, when detected date/time, instrument, or exposure differs from
@@ -82,7 +89,9 @@ You can also run `go run ./cmd/image-signer gui`.
 
 1. Select an input FITS or TIFF image.
 2. Choose where to save the annotated copy. By default, the app suggests a
-   filename with `_annotated` added before the extension.
+   filename with `_annotated` added before the extension. Select **Save
+   annotated copy as JPEG** and adjust the quality slider if needed. Use
+   **Open folder** to open the output directory in your system file navigator.
 3. Enter any metadata fields you want to display.
 4. Choose the textbox corner, width, and font size.
 5. Select **Create annotated copy**.
@@ -112,16 +121,19 @@ go run ./cmd/image-signer \
 ```
 
 Without `-output`, the result is written beside the input as
-`observation_annotated.fits`. The output extension must identify the same
-format as the input. Existing output files are not replaced unless `-overwrite`
-is supplied. The input file itself can never be used as the output path.
+`observation_annotated.fits`. Use `-jpeg` to instead write
+`observation_annotated.jpg`; JPEG quality defaults to 80 and can be set with
+`-jpeg-quality` from 10 to 100 in steps of 10. FITS values are linearly
+stretched from their finite pixel range for JPEG display; source metadata is
+not preserved. Existing output files are not replaced unless `-overwrite` is
+supplied. The input file itself can never be used as the output path.
 
 Run `go run ./cmd/image-signer -h` to see all options:
 
 | Option | Default | Description |
 | --- | --- | --- |
 | `-input` | — | Input FITS or TIFF path (required) |
-| `-output` | `<input>_annotated` | Output path; extension must match the input format |
+| `-output` | `<input>_annotated` | Output path; extension must match the input unless `-jpeg` is used |
 | `-title` | Empty | Title shown in bold on the first line |
 | `-datetime` | Image metadata, then current local date/time | Text for the date/time field |
 | `-location` | Image metadata, otherwise empty | Observing site or location |
@@ -133,6 +145,8 @@ Run `go run ./cmd/image-signer -h` to see all options:
 | `-corner` | `bottom-right` | One of `top-left`, `top-right`, `bottom-left`, `bottom-right` |
 | `-font-size` | `22` | Requested font size from 7 to 48; it may be reduced to fit |
 | `-font-color` | `#FFFFFF` | Text color as a six-digit `#RRGGBB` value |
+| `-jpeg` | `false` | Export a JPEG instead of the input format |
+| `-jpeg-quality` | `80` | JPEG quality from 10 to 100 in steps of 10 |
 | `-overwrite` | `false` | Replace an existing output file |
 
 In the GUI, Image Signer asks for confirmation before replacing an existing
@@ -165,10 +179,11 @@ copy if the pixel values are important to your analysis.
 ### TIFF
 
 The decoded raster is annotated with transparent background and selected
-font color, then saved as TIFF. Image dimensions and the visible image are
-retained, but ancillary TIFF tags and the original compression settings are
-not currently preserved. Metadata is read from classic TIFF/EXIF tags,
-including GPS coordinates when available.
+font color, then saved as TIFF by default. With JPEG export enabled, the image
+is flattened onto white and saved at the selected quality. Image dimensions
+and visible content are retained, but ancillary TIFF tags and the original
+compression settings are not currently preserved. Metadata is read from
+classic TIFF/EXIF tags, including GPS coordinates when available.
 
 ## Troubleshooting
 

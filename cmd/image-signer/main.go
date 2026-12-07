@@ -38,6 +38,8 @@ func main() {
 	corner := flags.String("corner", "bottom-right", "textbox corner: top-left, top-right, bottom-left, bottom-right")
 	fontSize := flags.Int("font-size", 22, "textbox font size (7–48)")
 	fontColorHex := flags.String("font-color", "#FFFFFF", "textbox font color in #RRGGBB format")
+	saveAsJPEG := flags.Bool("jpeg", false, "save the annotated copy as JPEG")
+	jpegQuality := flags.Int("jpeg-quality", 80, "JPEG quality: 10 to 100 in steps of 10")
 	overwrite := flags.Bool("overwrite", false, "replace an existing output file")
 	flags.Usage = func() {
 		fmt.Fprintf(flags.Output(), "Usage: %s [flags]\n       %s gui\n\n", filepath.Base(os.Args[0]), filepath.Base(os.Args[0]))
@@ -86,17 +88,23 @@ func main() {
 		os.Exit(2)
 	}
 	if *output == "" {
-		*output = annotator.DefaultOutputPath(*input)
+		if *saveAsJPEG {
+			*output = annotator.DefaultJPEGOutputPath(*input)
+		} else {
+			*output = annotator.DefaultOutputPath(*input)
+		}
 	}
 
 	// A zero width percentage uses the annotator's Medium (20%) default.
 	err = annotator.Annotate(annotator.Config{
-		Input:     *input,
-		Output:    *output,
-		Corner:    *corner,
-		FontSize:  *fontSize,
-		FontColor: fontColor,
-		Overwrite: *overwrite,
+		Input:       *input,
+		Output:      *output,
+		Corner:      *corner,
+		SaveAsJPEG:  *saveAsJPEG,
+		JPEGQuality: *jpegQuality,
+		FontSize:    *fontSize,
+		FontColor:   fontColor,
+		Overwrite:   *overwrite,
 		Metadata: annotator.Metadata{
 			Title:      *title,
 			DateTime:   *dateTime,

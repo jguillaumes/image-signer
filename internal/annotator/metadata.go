@@ -20,8 +20,7 @@ func ReadMetadata(path string) (Metadata, error) {
 		return Metadata{}, fmt.Errorf("read input: %w", err)
 	}
 
-	// Use the reader for the detected file format; unsupported extensions were
-	// rejected by imageFormat above.
+	// FITS and TIFF have metadata readers; JPEG is supported as an output format only.
 	switch format {
 	case "fits":
 		return readFITSMeta(path)
