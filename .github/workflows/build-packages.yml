@@ -1,10 +1,6 @@
 name: Build packages
 
 on:
-  pull_request:
-    branches: [master]
-  push:
-    branches: [master]
   release:
     types: [published]
   workflow_dispatch:
