@@ -238,3 +238,56 @@ func TestReadMetadataRejectsInvalidTIFF(t *testing.T) {
 		t.Fatal("expected invalid TIFF metadata to fail")
 	}
 }
+
+func TestReadFITSMetadataHandlesStringTypedEXPTIME(t *testing.T) {
+	// Some FITS writers store EXPTIME as a quoted string keyword rather than a
+	// bare numeric. Both image_signer_read_exposure_key and image_signer_read_double_key
+	// must fall back to TSTRING parsing in that case.
+	path := filepath.Join(t.TempDir(), "string-exptime.fits")
+	writeTestFITSWithStringEXPTIME(t, path, 12, 10)
+
+	metadata, err := ReadMetadata(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if metadata.Exposure != "120 s" {
+		t.Errorf("Exposure = %q, want %q", metadata.Exposure, "120 s")
+	}
+}
+
+// writeTestFITSWithStringEXPTIME creates a FITS file where EXPTIME is stored as
+// a quoted string value (e.g. '120') rather than a bare float.
+func writeTestFITSWithStringEXPTIME(t *testing.T, path string, width, height int) {
+	t.Helper()
+	var data bytes.Buffer
+	cards := []string{
+		fmt.Sprintf("%-8s= %20s", "SIMPLE", "T"),
+		fmt.Sprintf("%-8s= %20d", "BITPIX", -64),
+		fmt.Sprintf("%-8s= %20d", "NAXIS", 2),
+		fmt.Sprintf("%-8s= %20d", "NAXIS1", width),
+		fmt.Sprintf("%-8s= %20d", "NAXIS2", height),
+		// EXPTIME as a quoted string, as written by some acquisition software.
+		fmt.Sprintf("%-8s= '%-8s'", "EXPTIME", "120"),
+		fmt.Sprintf("%-8s", "END"),
+	}
+	for _, card := range cards {
+		data.WriteString(fmt.Sprintf("%-80s", card))
+	}
+	for data.Len()%2880 != 0 {
+		data.WriteByte(' ')
+	}
+	for y := 0; y < height; y++ {
+		for x := 0; x < width; x++ {
+			if err := binary.Write(&data, binary.BigEndian, float64(1+x+y)); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	for data.Len()%2880 != 0 {
+		data.WriteByte(0)
+	}
+	if err := os.WriteFile(path, data.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+

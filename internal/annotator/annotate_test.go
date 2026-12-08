@@ -8,6 +8,7 @@ import (
 	"image/color"
 	"image/draw"
 	"image/jpeg"
+	"image/png"
 	"math"
 	"os"
 	"path/filepath"
@@ -117,11 +118,21 @@ func TestMetadataLinesCopyrightSymbol(t *testing.T) {
 	}
 }
 
-func TestDefaultJPEGOutputPath(t *testing.T) {
-	input := filepath.Join("images", "source.fits")
-	want := filepath.Join("images", "source_annotated.jpg")
-	if got := DefaultJPEGOutputPath(input); got != want {
-		t.Fatalf("DefaultJPEGOutputPath(%q) = %q, want %q", input, got, want)
+func TestDefaultOutputPath(t *testing.T) {
+	tests := []struct {
+		input  string
+		format string
+		want   string
+	}{
+		{input: filepath.Join("images", "source.tif"), format: "tiff", want: filepath.Join("images", "source_annotated.tif")},
+		{input: filepath.Join("images", "source.fits"), format: "jpeg", want: filepath.Join("images", "source_annotated.jpg")},
+		{input: filepath.Join("images", "source.tif"), format: "png", want: filepath.Join("images", "source_annotated.png")},
+		{input: filepath.Join("images", "source.jpg"), format: "jpeg", want: filepath.Join("images", "source_annotated.jpg")},
+	}
+	for _, test := range tests {
+		if got := DefaultOutputPath(test.input, test.format); got != test.want {
+			t.Errorf("DefaultOutputPath(%q, %q) = %q, want %q", test.input, test.format, got, test.want)
+		}
 	}
 }
 
@@ -196,7 +207,8 @@ func TestAnnotateTIFFCreatesSameFormatCopy(t *testing.T) {
 
 	cfg := Config{
 		Input: input, Output: output, Corner: "bottom-right", FontSize: 11,
-		Metadata: Metadata{Author: "A. Observer", Instrument: "Test Cam"},
+		OutputFormat: "tiff",
+		Metadata:     Metadata{Author: "A. Observer", Instrument: "Test Cam"},
 	}
 	err = Annotate(cfg)
 	if err != nil {
@@ -288,7 +300,7 @@ func TestAnnotateTIFFCreatesJPEG(t *testing.T) {
 
 	cfg := Config{
 		Input: input, Output: output, Corner: "bottom-right", FontSize: 11,
-		SaveAsJPEG: true, JPEGQuality: 100, Metadata: Metadata{Author: "A. Observer"},
+		OutputFormat: "jpeg", JPEGQuality: 100, Metadata: Metadata{Author: "A. Observer"},
 	}
 	if err := Annotate(cfg); err != nil {
 		t.Fatal(err)
@@ -327,6 +339,129 @@ func TestAnnotateTIFFCreatesJPEG(t *testing.T) {
 	}
 }
 
+func TestAnnotateTIFFCreatesPNG(t *testing.T) {
+	directory := t.TempDir()
+	input := filepath.Join(directory, "source.tif")
+	output := filepath.Join(directory, "annotated.png")
+	source := image.NewRGBA(image.Rect(0, 0, 240, 160))
+	draw.Draw(source, source.Bounds(), &image.Uniform{C: color.RGBA{R: 80, G: 100, B: 120, A: 255}}, image.Point{}, draw.Src)
+	file, err := os.Create(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := tiff.Encode(file, source, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg := Config{
+		Input: input, Output: output, Corner: "bottom-right", FontSize: 11,
+		OutputFormat: "png", Metadata: Metadata{Author: "A. Observer"},
+	}
+	if err := Annotate(cfg); err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := os.Open(output)
+	if err != nil {
+		t.Fatal(err)
+	}
+	annotated, err := png.Decode(encoded)
+	closeErr := encoded.Close()
+	if err != nil {
+		t.Fatalf("decode PNG output: %v", err)
+	}
+	if closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	if annotated.Bounds() != source.Bounds() {
+		t.Fatalf("output dimensions changed: got %v, want %v", annotated.Bounds(), source.Bounds())
+	}
+}
+
+func TestAnnotateJPEGInputCreatesJPEG(t *testing.T) {
+	directory := t.TempDir()
+	input := filepath.Join(directory, "source.jpg")
+	output := filepath.Join(directory, "annotated.jpg")
+	source := image.NewRGBA(image.Rect(0, 0, 240, 160))
+	draw.Draw(source, source.Bounds(), &image.Uniform{C: color.RGBA{R: 80, G: 100, B: 120, A: 255}}, image.Point{}, draw.Src)
+	file, err := os.Create(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := jpeg.Encode(file, source, &jpeg.Options{Quality: 90}); err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg := Config{
+		Input: input, Output: output, Corner: "bottom-right", FontSize: 11,
+		OutputFormat: "jpeg", JPEGQuality: 80, Metadata: Metadata{Author: "A. Observer"},
+	}
+	if err := Annotate(cfg); err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := os.Open(output)
+	if err != nil {
+		t.Fatal(err)
+	}
+	annotated, err := jpeg.Decode(encoded)
+	closeErr := encoded.Close()
+	if err != nil {
+		t.Fatalf("decode JPEG output: %v", err)
+	}
+	if closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	if annotated.Bounds() != source.Bounds() {
+		t.Fatalf("output dimensions changed: got %v, want %v", annotated.Bounds(), source.Bounds())
+	}
+}
+
+func TestAnnotateJPEGInputCreatesPNG(t *testing.T) {
+	directory := t.TempDir()
+	input := filepath.Join(directory, "source.jpg")
+	output := filepath.Join(directory, "annotated.png")
+	source := image.NewRGBA(image.Rect(0, 0, 240, 160))
+	draw.Draw(source, source.Bounds(), &image.Uniform{C: color.RGBA{R: 80, G: 100, B: 120, A: 255}}, image.Point{}, draw.Src)
+	file, err := os.Create(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := jpeg.Encode(file, source, &jpeg.Options{Quality: 90}); err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg := Config{
+		Input: input, Output: output, Corner: "bottom-right", FontSize: 11,
+		OutputFormat: "png", Metadata: Metadata{Author: "A. Observer"},
+	}
+	if err := Annotate(cfg); err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := os.Open(output)
+	if err != nil {
+		t.Fatal(err)
+	}
+	annotated, err := png.Decode(encoded)
+	closeErr := encoded.Close()
+	if err != nil {
+		t.Fatalf("decode PNG output: %v", err)
+	}
+	if closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	if annotated.Bounds() != source.Bounds() {
+		t.Fatalf("output dimensions changed: got %v, want %v", annotated.Bounds(), source.Bounds())
+	}
+}
+
 func TestFitsDisplayImageUsesLinearStretchAndFITSRowOrder(t *testing.T) {
 	grayscale, err := fitsDisplayImage(2, 2, 1, []float64{0, 1, 2, 3})
 	if err != nil {
@@ -348,57 +483,6 @@ func TestFitsDisplayImageUsesLinearStretchAndFITSRowOrder(t *testing.T) {
 	}
 }
 
-func TestBlendFITSPixelsUsesFontLuminance(t *testing.T) {
-	pixels := []float64{0, 100}
-	overlay := image.NewNRGBA(image.Rect(0, 0, 1, 1))
-	overlay.SetNRGBA(0, 0, color.NRGBA{R: 255, A: 255})
-
-	if err := blendFitPixels(pixels, 2, 1, overlay, image.Rect(0, 0, 1, 1)); err != nil {
-		t.Fatal(err)
-	}
-	if math.Abs(pixels[0]-21.26) > 0.01 {
-		t.Fatalf("red text should map to luminance in FITS data, got %f", pixels[0])
-	}
-}
-
-func TestAnnotateFITSCreatesSameFormatCopy(t *testing.T) {
-	directory := t.TempDir()
-	input := filepath.Join(directory, "source.fits")
-	output := filepath.Join(directory, "annotated.fits")
-	writeTestFITS(t, input, 180, 130)
-
-	_, _, _, _, original, err := readFITSPixels(input)
-	if err != nil {
-		t.Fatal(err)
-	}
-	err = Annotate(Config{
-		Input: input, Output: output, Corner: "bottom-right", FontSize: 11,
-		Metadata: Metadata{Author: "A. Observer", Exposure: "30 s"},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	width, height, _, _, annotated, err := readFITSPixels(output)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if width != 180 || height != 130 {
-		t.Fatalf("output dimensions changed: got %dx%d", width, height)
-	}
-	if len(annotated) != len(original) {
-		t.Fatalf("output pixel count changed: got %d, want %d", len(annotated), len(original))
-	}
-	changed := 0
-	for i := range original {
-		if original[i] != annotated[i] {
-			changed++
-		}
-	}
-	if changed == 0 {
-		t.Fatal("expected FITS annotation to change image pixels")
-	}
-}
-
 func TestAnnotateFITSCreatesJPEG(t *testing.T) {
 	directory := t.TempDir()
 	input := filepath.Join(directory, "source.fits")
@@ -407,7 +491,7 @@ func TestAnnotateFITSCreatesJPEG(t *testing.T) {
 
 	err := Annotate(Config{
 		Input: input, Output: output, Corner: "bottom-right", FontSize: 11,
-		SaveAsJPEG: true, Metadata: Metadata{Author: "A. Observer"},
+		OutputFormat: "jpeg", Metadata: Metadata{Author: "A. Observer"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -426,6 +510,50 @@ func TestAnnotateFITSCreatesJPEG(t *testing.T) {
 	}
 	if annotated.Bounds() != image.Rect(0, 0, 180, 130) {
 		t.Fatalf("output dimensions = %v, want (0,0)-(180,130)", annotated.Bounds())
+	}
+}
+
+func TestAnnotateFITSCreatesPNG(t *testing.T) {
+	directory := t.TempDir()
+	input := filepath.Join(directory, "source.fits")
+	output := filepath.Join(directory, "annotated.png")
+	writeTestFITS(t, input, 180, 130)
+
+	err := Annotate(Config{
+		Input: input, Output: output, Corner: "bottom-right", FontSize: 11,
+		OutputFormat: "png", Metadata: Metadata{Author: "A. Observer"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := os.Open(output)
+	if err != nil {
+		t.Fatal(err)
+	}
+	annotated, err := png.Decode(encoded)
+	closeErr := encoded.Close()
+	if err != nil {
+		t.Fatalf("decode PNG output: %v", err)
+	}
+	if closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	if annotated.Bounds() != image.Rect(0, 0, 180, 130) {
+		t.Fatalf("output dimensions = %v, want (0,0)-(180,130)", annotated.Bounds())
+	}
+}
+
+func TestAnnotateFITSTIFFOutputRejected(t *testing.T) {
+	directory := t.TempDir()
+	input := filepath.Join(directory, "source.fits")
+	output := filepath.Join(directory, "output.tif")
+	writeTestFITS(t, input, 24, 16)
+	err := Annotate(Config{
+		Input: input, Output: output, Corner: "bottom-right", FontSize: 11,
+		OutputFormat: "tiff", Metadata: Metadata{Author: "A"},
+	})
+	if err == nil || !strings.Contains(err.Error(), "FITS input only supports") {
+		t.Fatalf("expected FITS→TIFF to be rejected, got %v", err)
 	}
 }
 
@@ -489,10 +617,9 @@ func TestReadFITSFindsTwoDimensionalImageExtension(t *testing.T) {
 	}
 }
 
-func TestAnnotateRejectsOverwriteAndFormatMismatch(t *testing.T) {
+func TestAnnotateRejectsFormatMismatchAndSamePath(t *testing.T) {
 	directory := t.TempDir()
 	input := filepath.Join(directory, "source.tif")
-	output := filepath.Join(directory, "output.fits")
 	source := image.NewRGBA(image.Rect(0, 0, 20, 20))
 	file, err := os.Create(input)
 	if err != nil {
@@ -504,21 +631,24 @@ func TestAnnotateRejectsOverwriteAndFormatMismatch(t *testing.T) {
 	if err := file.Close(); err != nil {
 		t.Fatal(err)
 	}
+	// TIFF→FITS is not a valid output format
 	if err := Annotate(Config{
-		Input: input, Output: output, Corner: "bottom-right", FontSize: 11,
-		Metadata: Metadata{Author: "A"},
-	}); err == nil || !strings.Contains(err.Error(), "same image format") {
-		t.Fatalf("expected format mismatch error, got %v", err)
+		Input: input, Output: filepath.Join(directory, "output.fits"), Corner: "bottom-right",
+		FontSize: 11, OutputFormat: "tiff", Metadata: Metadata{Author: "A"},
+	}); err == nil || !strings.Contains(err.Error(), "extension") {
+		t.Fatalf("expected extension mismatch error for .fits with format tiff, got %v", err)
 	}
+	// PNG output requires .png extension
 	if err := Annotate(Config{
 		Input: input, Output: filepath.Join(directory, "output.tif"), Corner: "bottom-right",
-		FontSize: 11, SaveAsJPEG: true,
-	}); err == nil || !strings.Contains(err.Error(), "JPEG output path") {
-		t.Fatalf("expected JPEG extension error, got %v", err)
+		FontSize: 11, OutputFormat: "png", Metadata: Metadata{Author: "A"},
+	}); err == nil || !strings.Contains(err.Error(), "PNG output path") {
+		t.Fatalf("expected PNG extension error, got %v", err)
 	}
+	// Same input/output path
 	if err := Annotate(Config{
-		Input: input, Output: input, Corner: "bottom-right", FontSize: 11, Overwrite: true,
-		Metadata: Metadata{Author: "A"},
+		Input: input, Output: input, Corner: "bottom-right", FontSize: 11,
+		OutputFormat: "tiff", Overwrite: true, Metadata: Metadata{Author: "A"},
 	}); err == nil || !strings.Contains(err.Error(), "different") {
 		t.Fatalf("expected same-path error, got %v", err)
 	}

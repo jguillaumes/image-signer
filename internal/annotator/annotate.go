@@ -1,4 +1,4 @@
-// Package annotator reads image metadata and writes annotated FITS or TIFF copies.
+// Package annotator reads image metadata and writes annotated TIFF, PNG, or JPEG copies.
 package annotator
 
 import (
@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"image"
 	"image/color"
-	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -36,10 +35,11 @@ type Config struct {
 	Input  string // Source image path.
 	Output string // New image path; it must differ from Input.
 	Corner string // One of the four image corners.
-	// SaveAsJPEG requests a rendered JPEG copy instead of a same-format copy.
-	SaveAsJPEG bool
+	// OutputFormat selects the output encoding: "tiff", "png", or "jpeg".
+	// An empty value is treated as "jpeg".
+	OutputFormat string
 	// JPEGQuality is the JPEG encoder quality from 10 to 100 in steps of 10.
-	// Zero selects the default quality.
+	// Zero selects the default quality. Only used when OutputFormat is "jpeg".
 	JPEGQuality int
 
 	FontSize  int         // Requested text size in points.
@@ -64,7 +64,16 @@ func Annotate(cfg Config) error {
 	if cfg.BoxWidthPercent < 0 || cfg.BoxWidthPercent > 100 {
 		return errors.New("textbox width must be between 1 and 100 percent")
 	}
-	if cfg.SaveAsJPEG {
+	outputFormat := cfg.OutputFormat
+	if outputFormat == "" {
+		outputFormat = "jpeg"
+	}
+	switch outputFormat {
+	case "tiff", "png", "jpeg":
+	default:
+		return fmt.Errorf("unsupported output format %q (expected tiff, png, or jpeg)", outputFormat)
+	}
+	if outputFormat == "jpeg" {
 		quality, err := normalizeJPEGQuality(cfg.JPEGQuality)
 		if err != nil {
 			return err
@@ -102,32 +111,88 @@ func Annotate(cfg Config) error {
 	if err != nil {
 		return err
 	}
-	outputFormat, err := imageFormat(output)
-	if err != nil {
-		return fmt.Errorf("output path: %w", err)
-	}
-	if cfg.SaveAsJPEG && outputFormat != "jpeg" {
-		return errors.New("JPEG output path must use a .jpg or .jpeg extension")
-	}
-	if !cfg.SaveAsJPEG && inputFormat != outputFormat {
-		return errors.New("output must use the same image format as the input")
+	if err := validateOutputExtension(output, outputFormat); err != nil {
+		return err
 	}
 
-	// Both writers use the same overlay builder but handle image pixels differently.
+	// Extract or synthesise EXIF, then merge the final user-visible metadata.
+	blob, err := buildExifBlob(input, inputFormat, cfg.Metadata)
+	if err != nil {
+		// EXIF errors are non-fatal: log and proceed without metadata.
+		blob = nil
+	}
+
 	switch inputFormat {
 	case "tiff":
-		if cfg.SaveAsJPEG {
-			return annotateJPEG(input, output, cfg)
+		switch outputFormat {
+		case "tiff":
+			return annotateTIFF(input, output, cfg, blob)
+		case "png":
+			return annotatePNG(input, output, cfg, blob)
+		case "jpeg":
+			return annotateJPEG(input, output, cfg, blob)
 		}
-		return annotateTIFF(input, output, cfg)
 	case "fits":
-		if cfg.SaveAsJPEG {
-			return annotateJPEG(input, output, cfg)
+		switch outputFormat {
+		case "jpeg":
+			return annotateJPEG(input, output, cfg, blob)
+		case "png":
+			return annotatePNG(input, output, cfg, blob)
+		default:
+			return fmt.Errorf("FITS input only supports JPEG or PNG output")
 		}
-		return annotateFITS(input, output, cfg)
-	default:
-		return fmt.Errorf("unsupported image format %q", inputFormat)
+	case "jpeg":
+		switch outputFormat {
+		case "jpeg":
+			return annotateJPEG(input, output, cfg, blob)
+		case "png":
+			return annotatePNG(input, output, cfg, blob)
+		default:
+			return fmt.Errorf("JPEG input only supports JPEG or PNG output")
+		}
 	}
+	return fmt.Errorf("unsupported input format %q", inputFormat)
+}
+
+// buildExifBlob extracts or synthesises an exifBlob for the given input,
+// then merges the final Metadata values into the user-visible tags.
+func buildExifBlob(input, inputFormat string, meta Metadata) (*exifBlob, error) {
+	var blob *exifBlob
+	var err error
+	switch inputFormat {
+	case "fits":
+		_, numeric, fitsErr := readFITSMetaWithNumeric(input)
+		if fitsErr != nil {
+			return nil, fitsErr
+		}
+		blob, err = synthesiseFITSExif(numeric)
+	default:
+		blob, err = extractExifBlob(input)
+	}
+	if err != nil || blob == nil {
+		return blob, err
+	}
+	return blob, mergeMetadataIntoExif(blob, meta)
+}
+
+// validateOutputExtension checks that the output file extension matches the chosen format.
+func validateOutputExtension(output, format string) error {
+	ext := strings.ToLower(filepath.Ext(output))
+	switch format {
+	case "tiff":
+		if ext != ".tif" && ext != ".tiff" {
+			return errors.New("TIFF output path must use a .tif or .tiff extension")
+		}
+	case "png":
+		if ext != ".png" {
+			return errors.New("PNG output path must use a .png extension")
+		}
+	case "jpeg":
+		if ext != ".jpg" && ext != ".jpeg" {
+			return errors.New("JPEG output path must use a .jpg or .jpeg extension")
+		}
+	}
+	return nil
 }
 
 func normalizeJPEGQuality(quality int) (int, error) {
@@ -140,21 +205,21 @@ func normalizeJPEGQuality(quality int) (int, error) {
 	return quality, nil
 }
 
-// DefaultOutputPath returns the input path with "_annotated" added to its basename.
-func DefaultOutputPath(input string) string {
+// DefaultOutputPath returns the input path with "_annotated" and the given format extension.
+func DefaultOutputPath(input, format string) string {
 	ext := filepath.Ext(input)
 	base := strings.TrimSuffix(input, ext)
-	return base + "_annotated" + ext
+	switch format {
+	case "tiff":
+		return base + "_annotated" + ext
+	case "png":
+		return base + "_annotated.png"
+	default: // "jpeg"
+		return base + "_annotated.jpg"
+	}
 }
 
-// DefaultJPEGOutputPath returns the input path with "_annotated.jpg" added.
-func DefaultJPEGOutputPath(input string) string {
-	ext := filepath.Ext(input)
-	base := strings.TrimSuffix(input, ext)
-	return base + "_annotated.jpg"
-}
-
-// imageFormat chooses a supported format from the file extension.
+// imageFormat returns the input format for a supported source file extension.
 func imageFormat(path string) (string, error) {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".tif", ".tiff":
@@ -164,7 +229,7 @@ func imageFormat(path string) (string, error) {
 	case ".jpg", ".jpeg":
 		return "jpeg", nil
 	default:
-		return "", fmt.Errorf("unsupported image extension %q (expected TIFF, FITS, or JPEG)", filepath.Ext(path))
+		return "", fmt.Errorf("unsupported input format %q (expected TIFF, FITS, or JPEG)", filepath.Ext(path))
 	}
 }
 
@@ -393,49 +458,4 @@ func splitLongWord(face font.Face, text string, maxWidth int) []string {
 		parts = append(parts, current)
 	}
 	return parts
-}
-
-// blendFitPixels paints the overlay into scalar FITS data using text luminance.
-func blendFitPixels(pixels []float64, width, height int, overlay *image.NRGBA, bounds image.Rectangle) error {
-	sliceCount := width * height
-	if width <= 0 || height <= 0 || len(pixels)%sliceCount != 0 {
-		return errors.New("FITS pixel data does not match image dimensions")
-	}
-	depth := len(pixels) / sliceCount
-	minimum, maximum := math.Inf(1), math.Inf(-1)
-	for _, value := range pixels {
-		if !math.IsNaN(value) && !math.IsInf(value, 0) {
-			minimum = math.Min(minimum, value)
-			maximum = math.Max(maximum, value)
-		}
-	}
-	if math.IsInf(minimum, 1) || maximum <= minimum {
-		return errors.New("FITS image has no finite pixel range for a visible annotation")
-	}
-
-	for oy := 0; oy < overlay.Bounds().Dy(); oy++ {
-		// FITS stores the first row at the bottom, while the overlay uses top-down image coordinates.
-		fitsY := height - 1 - (bounds.Min.Y + oy)
-		for ox := 0; ox < overlay.Bounds().Dx(); ox++ {
-			pixel := overlay.NRGBAAt(ox, oy)
-			if pixel.A == 0 {
-				continue
-			}
-			fitsX := bounds.Min.X + ox
-			alpha := float64(pixel.A) / 255
-			// FITS stores scalar pixels, so colored text is represented by its luminance.
-			brightness := (0.2126*float64(pixel.R) + 0.7152*float64(pixel.G) + 0.0722*float64(pixel.B)) / 255
-			target := minimum + brightness*(maximum-minimum)
-			// The third FITS axis is an RGB channel plane, in R, G, B order.
-			for plane := 0; plane < depth; plane++ {
-				index := plane*sliceCount + fitsY*width + fitsX
-				if math.IsNaN(pixels[index]) || math.IsInf(pixels[index], 0) {
-					pixels[index] = target
-				} else {
-					pixels[index] = pixels[index]*(1-alpha) + target*alpha
-				}
-			}
-		}
-	}
-	return nil
 }

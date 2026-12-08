@@ -12,32 +12,28 @@ import (
 )
 
 // annotateTIFF decodes the TIFF, draws the transparent overlay, and saves a
-// new TIFF. The source raster is copied before drawing so the input stays intact.
-func annotateTIFF(input, output string, cfg Config) error {
-	file, err := os.Open(input)
-	if err != nil {
-		return fmt.Errorf("open TIFF: %w", err)
-	}
-	source, _, decodeErr := image.Decode(file)
-	closeErr := file.Close()
-	if decodeErr != nil {
-		return fmt.Errorf("decode TIFF: %w", decodeErr)
-	}
-	if closeErr != nil {
-		return fmt.Errorf("close TIFF: %w", closeErr)
-	}
-
-	canvas, err := compositeAnnotation(source, cfg, nil)
+// new TIFF. EXIF metadata is not currently injected into TIFF output; use
+// JPEG or PNG output to carry EXIF.
+func annotateTIFF(input, output string, cfg Config, _ *exifBlob) error {
+	source, err := decodeInputImage(input)
 	if err != nil {
 		return err
 	}
+	// Use white background so compositeAnnotation produces fully opaque pixels.
+	// golang.org/x/image/tiff encodes *image.NRGBA with ExtraSamples=alpha,
+	// which many decoders reject; toRGBA converts to plain 3-channel RGB TIFF.
+	canvas, err := compositeAnnotation(source, cfg, color.White)
+	if err != nil {
+		return err
+	}
+	rgbaCanvas := toRGBA(canvas)
 
 	return writeNewOutput(output, cfg.Overwrite, func(temporaryPath string) error {
 		result, err := os.OpenFile(temporaryPath, os.O_WRONLY|os.O_TRUNC, 0)
 		if err != nil {
 			return fmt.Errorf("create TIFF output: %w", err)
 		}
-		encodeErr := tiff.Encode(result, canvas, &tiff.Options{Compression: tiff.Deflate})
+		encodeErr := tiff.Encode(result, rgbaCanvas, &tiff.Options{Compression: tiff.Deflate})
 		closeErr := result.Close()
 		if encodeErr != nil {
 			return fmt.Errorf("encode TIFF: %w", encodeErr)
@@ -47,6 +43,14 @@ func annotateTIFF(input, output string, cfg Config) error {
 		}
 		return nil
 	})
+}
+
+// toRGBA converts any image to *image.RGBA, which tiff.Encode writes as plain
+// RGB without an ExtraSamples tag.
+func toRGBA(src *image.NRGBA) *image.RGBA {
+	dst := image.NewRGBA(src.Bounds())
+	draw.Draw(dst, dst.Bounds(), src, src.Bounds().Min, draw.Src)
+	return dst
 }
 
 func compositeAnnotation(source image.Image, cfg Config, background color.Color) (*image.NRGBA, error) {
