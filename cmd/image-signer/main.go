@@ -25,7 +25,7 @@ func main() {
 	}
 
 	flags := flag.NewFlagSet("image-signer", flag.ExitOnError)
-	input := flags.String("input", "", "input FITS or TIFF image")
+	input := flags.String("input", "", "input FITS, TIFF, or JPEG image")
 	output := flags.String("output", "", "output path (defaults to <input>_annotated)")
 	title := flags.String("title", "", "title for the first line of the textbox")
 	dateTime := flags.String("datetime", "", "date and time to display (defaults to image metadata or current time)")
@@ -38,12 +38,14 @@ func main() {
 	corner := flags.String("corner", "bottom-right", "textbox corner: top-left, top-right, bottom-left, bottom-right")
 	fontSize := flags.Int("font-size", 22, "textbox font size (7–48)")
 	fontColorHex := flags.String("font-color", "#FFFFFF", "textbox font color in #RRGGBB format")
-	saveAsJPEG := flags.Bool("jpeg", false, "save the annotated copy as JPEG")
-	jpegQuality := flags.Int("jpeg-quality", 80, "JPEG quality: 10 to 100 in steps of 10")
+	format := flags.String("format", "jpeg", "output format: jpeg, png, or tiff")
+	jpegQuality := flags.Int("jpeg-quality", 80, "JPEG quality: 10 to 100 in steps of 10 (only used with -format jpeg)")
 	overwrite := flags.Bool("overwrite", false, "replace an existing output file")
 	flags.Usage = func() {
 		fmt.Fprintf(flags.Output(), "Usage: %s [flags]\n       %s gui\n\n", filepath.Base(os.Args[0]), filepath.Base(os.Args[0]))
 		flags.PrintDefaults()
+		fmt.Fprintln(flags.Output(), "\nNote: -datetime is always displayed as-is (ISO 8601 when read from FITS).")
+		fmt.Fprintln(flags.Output(), "      The GUI reformats FITS datetimes using the system locale.")
 	}
 	_ = flags.Parse(os.Args[1:])
 
@@ -88,23 +90,19 @@ func main() {
 		os.Exit(2)
 	}
 	if *output == "" {
-		if *saveAsJPEG {
-			*output = annotator.DefaultJPEGOutputPath(*input)
-		} else {
-			*output = annotator.DefaultOutputPath(*input)
-		}
+		*output = annotator.DefaultOutputPath(*input, *format)
 	}
 
 	// A zero width percentage uses the annotator's Medium (20%) default.
 	err = annotator.Annotate(annotator.Config{
-		Input:       *input,
-		Output:      *output,
-		Corner:      *corner,
-		SaveAsJPEG:  *saveAsJPEG,
-		JPEGQuality: *jpegQuality,
-		FontSize:    *fontSize,
-		FontColor:   fontColor,
-		Overwrite:   *overwrite,
+		Input:        *input,
+		Output:       *output,
+		Corner:       *corner,
+		OutputFormat: *format,
+		JPEGQuality:  *jpegQuality,
+		FontSize:     *fontSize,
+		FontColor:    fontColor,
+		Overwrite:    *overwrite,
 		Metadata: annotator.Metadata{
 			Title:      *title,
 			DateTime:   *dateTime,
