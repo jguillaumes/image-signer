@@ -105,8 +105,118 @@ func parseRawExif(rawExif []byte) (*exifBlob, error) {
 		}
 		return nil, fmt.Errorf("parse EXIF: %w", err)
 	}
-	rootIb := exif.NewIfdBuilderFromExistingChain(index.RootIfd)
+	rootIb, err := copyIfdBuilder(index.RootIfd, rawExif, im, ti)
+	if err != nil {
+		return nil, fmt.Errorf("copy EXIF IFD chain: %w", err)
+	}
 	return &exifBlob{rootIb: rootIb, byteOrder: eh.ByteOrder}, nil
+}
+
+func copyIfdBuilder(ifd *exif.Ifd, rawExif []byte, mapping *exifcommon.IfdMapping, tagIndex *exif.TagIndex) (*exif.IfdBuilder, error) {
+	if ifd == nil {
+		return nil, errors.New("EXIF has no root IFD")
+	}
+
+	builder := exif.NewIfdBuilder(mapping, tagIndex, ifd.IfdIdentity(), ifd.ByteOrder())
+
+	thumbnail, err := ifd.Thumbnail()
+	if err == nil {
+		if err := builder.SetThumbnail(thumbnail); err != nil {
+			return nil, fmt.Errorf("copy thumbnail: %w", err)
+		}
+	} else if !errors.Is(err, exif.ErrNoThumbnail) {
+		return nil, fmt.Errorf("read thumbnail: %w", err)
+	}
+
+	childrenByTagIndex := make(map[int]*exif.Ifd, len(ifd.Children()))
+	for _, child := range ifd.Children() {
+		childrenByTagIndex[child.ParentTagIndex()] = child
+	}
+
+	for index, entry := range ifd.Entries() {
+		if entry.IsThumbnailOffset() || entry.IsThumbnailSize() {
+			continue
+		}
+
+		if entry.ChildIfdPath() != "" {
+			child := childrenByTagIndex[index]
+			if child == nil {
+				return nil, fmt.Errorf("missing child IFD for tag 0x%04x at %s", entry.TagId(), entry.IfdPath())
+			}
+			childBuilder, err := copyIfdBuilder(child, rawExif, mapping, tagIndex)
+			if err != nil {
+				return nil, fmt.Errorf("copy child IFD for tag 0x%04x: %w", entry.TagId(), err)
+			}
+			if err := builder.AddChildIb(childBuilder); err != nil {
+				return nil, fmt.Errorf("add child IFD for tag 0x%04x: %w", entry.TagId(), err)
+			}
+			continue
+		}
+
+		var rawValue []byte
+		if entry.TagType() == exifcommon.TypeUndefined {
+			rawValue, err = rawUndefinedTagBytes(rawExif, ifd, index, entry)
+		} else {
+			rawValue, err = entry.GetRawBytes()
+		}
+		if err != nil {
+			return nil, fmt.Errorf("read raw value for tag 0x%04x at %s: %w", entry.TagId(), entry.IfdPath(), err)
+		}
+
+		tag := exif.NewBuilderTag(
+			ifd.IfdIdentity().UnindexedString(),
+			entry.TagId(),
+			entry.TagType(),
+			exif.NewIfdBuilderTagValueFromBytes(rawValue),
+			ifd.ByteOrder(),
+		)
+		if err := builder.Add(tag); err != nil {
+			return nil, fmt.Errorf("copy tag 0x%04x at %s: %w", entry.TagId(), entry.IfdPath(), err)
+		}
+	}
+
+	if nextIfd := ifd.NextIfd(); nextIfd != nil {
+		nextBuilder, err := copyIfdBuilder(nextIfd, rawExif, mapping, tagIndex)
+		if err != nil {
+			return nil, fmt.Errorf("copy next IFD: %w", err)
+		}
+		if err := builder.SetNextIb(nextBuilder); err != nil {
+			return nil, fmt.Errorf("link next IFD: %w", err)
+		}
+	}
+
+	return builder, nil
+}
+
+func rawUndefinedTagBytes(rawExif []byte, ifd *exif.Ifd, index int, entry *exif.IfdTagEntry) ([]byte, error) {
+	const (
+		ifdEntrySize = 12
+		ifdEntryHead = 2
+		valueField   = 8
+		valueFieldSz = 4
+	)
+	entryOffset := uint64(ifd.Offset()) + ifdEntryHead + uint64(index)*ifdEntrySize
+	if entryOffset+ifdEntrySize > uint64(len(rawExif)) {
+		return nil, errors.New("IFD entry extends beyond EXIF data")
+	}
+	rawEntry := rawExif[int(entryOffset):int(entryOffset+ifdEntrySize)]
+	byteOrder := ifd.ByteOrder()
+	if byteOrder.Uint16(rawEntry[:2]) != entry.TagId() ||
+		byteOrder.Uint16(rawEntry[2:4]) != uint16(exifcommon.TypeUndefined) ||
+		byteOrder.Uint32(rawEntry[4:8]) != entry.UnitCount() {
+		return nil, errors.New("IFD entry does not match parsed undefined tag")
+	}
+
+	valueSize := uint64(entry.UnitCount())
+	if valueSize <= valueFieldSz {
+		return append([]byte(nil), rawEntry[valueField:valueField+int(valueSize)]...), nil
+	}
+
+	valueOffset := uint64(byteOrder.Uint32(rawEntry[valueField : valueField+valueFieldSz]))
+	if valueOffset > uint64(len(rawExif)) || valueSize > uint64(len(rawExif))-valueOffset {
+		return nil, errors.New("undefined tag value extends beyond EXIF data")
+	}
+	return append([]byte(nil), rawExif[int(valueOffset):int(valueOffset+valueSize)]...), nil
 }
 
 // ----------------------------------------------------------------------------

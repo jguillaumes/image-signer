@@ -324,6 +324,22 @@ func TestFormatDateTimeForDisplay(t *testing.T) {
 	}
 }
 
+func TestFormatDateTimeForDisplayWithGarbageCollection(t *testing.T) {
+	for range 20 {
+		formatDateTimeForDisplay("2026-12-04T23:56:52")
+		runtime.GC()
+		runtime.Gosched()
+	}
+}
+
+func TestDeleteQUrlWithGarbageCollection(t *testing.T) {
+	for range 20 {
+		deleteQUrl(qt.QUrl_FromLocalFile("/tmp"))
+		runtime.GC()
+		runtime.Gosched()
+	}
+}
+
 func TestParseFontColorPreferenceRejectsInvalidValue(t *testing.T) {
 	for _, value := range []string{"", "#FFFFFF", "#GG000000"} {
 		if _, err := parseFontColorPreference(value); err == nil {

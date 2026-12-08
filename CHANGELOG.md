@@ -2,6 +2,15 @@
 
 Notable project changes are recorded here by release version.
 
+## 1.1.0-rc.2 - 2026-12-08
+
+### Fixed
+
+- Prevent GUI crashes from explicitly deleted `QDateTime` and `QUrl` wrappers
+  whose MIQT finalizers remained installed.
+- Preserve raw bytes for TIFF/EXIF `UNDEFINED` tags when carrying metadata to
+  output files; EXIF copy errors remain non-fatal and are logged.
+
 ## 1.0.0 - 2026-12-07
 
 ### Added

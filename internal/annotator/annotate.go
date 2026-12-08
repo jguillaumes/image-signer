@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -119,6 +120,7 @@ func Annotate(cfg Config) error {
 	blob, err := buildExifBlob(input, inputFormat, cfg.Metadata)
 	if err != nil {
 		// EXIF errors are non-fatal: log and proceed without metadata.
+		log.Printf("image-signer: skipping EXIF metadata: %v", err)
 		blob = nil
 	}
 

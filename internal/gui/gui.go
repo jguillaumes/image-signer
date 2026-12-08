@@ -6,6 +6,7 @@ import (
 	"image/color"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -384,7 +385,7 @@ func Run() error {
 			return
 		}
 		url := qt.QUrl_FromLocalFile(folder)
-		defer url.Delete()
+		defer deleteQUrl(url)
 		if !qt.QDesktopServices_OpenUrl(url) {
 			showError(window, "Could not open output folder", fmt.Errorf("the system file navigator could not open %s", folder))
 		}
@@ -795,6 +796,8 @@ func formatFontColorPreference(value color.Color) string {
 // Non-ISO strings (already human-readable) are returned unchanged.
 func formatDateTimeForDisplay(iso string) string {
 	dt := qt.QDateTime_FromString4(iso, "yyyy-MM-ddTHH:mm:ss")
+	// MIQT's Delete does not clear the finalizer installed by FromString4.
+	runtime.SetFinalizer(dt, nil)
 	defer dt.Delete()
 	if !dt.IsValid() {
 		return iso
@@ -802,4 +805,10 @@ func formatDateTimeForDisplay(iso string) string {
 	locale := qt.NewQLocale()
 	defer locale.Delete()
 	return locale.ToString18(dt, qt.QLocale__ShortFormat)
+}
+
+func deleteQUrl(url *qt.QUrl) {
+	// MIQT's Delete does not clear the finalizer installed by QUrl_FromLocalFile.
+	runtime.SetFinalizer(url, nil)
+	url.Delete()
 }
