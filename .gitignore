@@ -1,6 +1,7 @@
 # Go build and test outputs
 /build/
 /dist/
+/data/
 *.exe
 *.test
 *.out
