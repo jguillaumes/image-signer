@@ -163,19 +163,20 @@ func TestFITSExtension(t *testing.T) {
 
 func TestOutputPathForFormat(t *testing.T) {
 	tests := []struct {
-		path       string
-		input      string
-		saveAsJPEG bool
-		want       string
+		path   string
+		input  string
+		format string
+		want   string
 	}{
-		{path: "/tmp/annotated.tif", input: "/tmp/source.tif", saveAsJPEG: true, want: "/tmp/annotated.jpg"},
-		{path: "/tmp/annotated.jpg", input: "/tmp/source.fits", want: "/tmp/annotated.fits"},
-		{path: "/tmp/annotated", input: "/tmp/source.tiff", saveAsJPEG: true, want: "/tmp/annotated.jpg"},
+		{path: "/tmp/annotated.tif", input: "/tmp/source.tif", format: "jpeg", want: "/tmp/annotated.jpg"},
+		{path: "/tmp/annotated.jpg", input: "/tmp/source.tif", format: "tiff", want: "/tmp/annotated.tif"},
+		{path: "/tmp/annotated.tif", input: "/tmp/source.tif", format: "png", want: "/tmp/annotated.png"},
+		{path: "/tmp/annotated", input: "/tmp/source.tiff", format: "jpeg", want: "/tmp/annotated.jpg"},
 	}
 	for _, test := range tests {
-		if got := outputPathForFormat(test.path, test.input, test.saveAsJPEG); got != test.want {
-			t.Errorf("outputPathForFormat(%q, %q, %t) = %q, want %q",
-				test.path, test.input, test.saveAsJPEG, got, test.want)
+		if got := outputPathForFormat(test.path, test.input, test.format); got != test.want {
+			t.Errorf("outputPathForFormat(%q, %q, %q) = %q, want %q",
+				test.path, test.input, test.format, got, test.want)
 		}
 	}
 }
@@ -232,13 +233,31 @@ func TestJPEGQualityOption(t *testing.T) {
 }
 
 func TestInputFileFilterOption(t *testing.T) {
-	for _, filter := range []string{fitsInputFilter, tiffInputFilter, allInputFilter} {
+	for _, filter := range []string{fitsInputFilter, tiffInputFilter, jpegInputFilter, allInputFilter} {
 		if got := inputFileFilterOption(filter); got != filter {
 			t.Errorf("inputFileFilterOption(%q) = %q, want %q", filter, got, filter)
 		}
 	}
 	if got := inputFileFilterOption("unknown"); got != fitsInputFilter {
 		t.Errorf("inputFileFilterOption(unknown) = %q, want default %q", got, fitsInputFilter)
+	}
+}
+
+func TestOutputFormatOptions(t *testing.T) {
+	for _, format := range []string{"jpeg", "png", "tiff"} {
+		if got := outputFormatOption(format); got != format {
+			t.Errorf("outputFormatOption(%q) = %q, want %q", format, got, format)
+		}
+		label := outputFormatLabel(format)
+		if got := outputFormatFromLabel(label); got != format {
+			t.Errorf("outputFormatFromLabel(outputFormatLabel(%q)) = %q, want %q", format, got, format)
+		}
+	}
+	if got := outputFormatOption("unknown"); got != "jpeg" {
+		t.Errorf("outputFormatOption(unknown) = %q, want jpeg", got)
+	}
+	if got := outputFormatFromLabel("unknown"); got != "jpeg" {
+		t.Errorf("outputFormatFromLabel(unknown) = %q, want jpeg", got)
 	}
 }
 
@@ -274,6 +293,34 @@ func TestQtSettingsRoundTrip(t *testing.T) {
 		readSettingString(settings, "author", "")
 		readSettingInt(settings, "textbox-width-percent", 20)
 		runtime.GC()
+	}
+}
+
+func TestFormatDateTimeForDisplay(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+	}{
+		{name: "valid ISO 8601", input: "2026-12-04T23:56:52"},
+		{name: "already formatted passthrough", input: "12/4/26, 11:56 PM"},
+		{name: "empty string", input: ""},
+		{name: "partial date only", input: "2026-12-04"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got := formatDateTimeForDisplay(test.input)
+			if got == "" && test.input != "" {
+				t.Errorf("formatDateTimeForDisplay(%q) returned empty string", test.input)
+			}
+			// A valid ISO 8601 string must not come back unchanged (locale formats it differently).
+			if test.name == "valid ISO 8601" && got == test.input {
+				t.Errorf("formatDateTimeForDisplay(%q) = %q; expected locale-formatted result", test.input, got)
+			}
+			// Non-ISO inputs must come back unchanged.
+			if test.name != "valid ISO 8601" && got != test.input {
+				t.Errorf("formatDateTimeForDisplay(%q) = %q, want unchanged", test.input, got)
+			}
+		})
 	}
 }
 

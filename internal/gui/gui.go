@@ -18,6 +18,7 @@ import (
 const (
 	fitsInputFilter = "FITS images (*.fits *.fit *.fts)"
 	tiffInputFilter = "TIFF images (*.tif *.tiff)"
+	jpegInputFilter = "JPEG images (*.jpg *.jpeg)"
 	allInputFilter  = "All files (*)"
 )
 
@@ -40,11 +41,11 @@ func Run() error {
 	root.SetContentsMargins(12, 12, 12, 12)
 	root.SetSpacing(6)
 
-	titleLabel := qt.NewQLabel3("Add a technical and authorial textbox to a FITS or TIFF image.")
+	titleLabel := qt.NewQLabel3("Add a technical and authorial textbox to a FITS, TIFF, or JPEG image.")
 	root.AddWidget(titleLabel.QWidget)
 
 	input := qt.NewQLineEdit2()
-	input.SetPlaceholderText("Select a FITS or TIFF image")
+	input.SetPlaceholderText("Select a FITS, TIFF, or JPEG image")
 	output := qt.NewQLineEdit2()
 	output.SetPlaceholderText("Annotated copy path")
 	initialDirectory := readSettingString(settings, "initial-directory", "")
@@ -68,8 +69,10 @@ func Run() error {
 	outputRow.AddWidget(browseOutput.QWidget)
 	outputRow.AddWidget(openOutputFolder.QWidget)
 	fileForm.AddRow4("Output copy", outputRow.QLayout)
-	saveAsJPEG := qt.NewQCheckBox3("Save annotated copy as JPEG")
-	saveAsJPEG.SetChecked(readSettingInt(settings, "save-as-jpeg", 0) != 0)
+	outputFormat := outputFormatOption(readSettingString(settings, "output-format", "jpeg"))
+	outputFormatCombo := qt.NewQComboBox2()
+	outputFormatCombo.AddItems([]string{"JPEG", "PNG", "TIFF"})
+	outputFormatCombo.SetCurrentText(outputFormatLabel(outputFormat))
 	jpegQuality := jpegQualityOption(readSettingInt(settings, "jpeg-quality", 80))
 	jpegQualityLabel := qt.NewQLabel3(fmt.Sprintf("JPEG quality: %d%%", jpegQuality))
 	jpegQualitySlider := qt.NewQSlider3(qt.Horizontal)
@@ -79,12 +82,13 @@ func Run() error {
 	jpegQualitySlider.SetTickInterval(1)
 	jpegQualitySlider.SetTickPosition(qt.QSlider__TicksBelow)
 	jpegQualitySlider.SetValue(jpegQuality / 10)
-	jpegQualitySlider.SetEnabled(saveAsJPEG.IsChecked())
-	jpegOptions := qt.NewQHBoxLayout2()
-	jpegOptions.AddWidget(saveAsJPEG.QWidget)
-	jpegOptions.AddWidget(jpegQualitySlider.QWidget)
-	jpegOptions.AddWidget(jpegQualityLabel.QWidget)
-	fileForm.AddRowWithLayout(jpegOptions.QLayout)
+	jpegQualitySlider.SetEnabled(outputFormat == "jpeg")
+	formatRow := qt.NewQHBoxLayout2()
+	formatRow.AddWidget(qt.NewQLabel3("Output format").QWidget)
+	formatRow.AddWidget(outputFormatCombo.QWidget)
+	formatRow.AddWidget(jpegQualitySlider.QWidget)
+	formatRow.AddWidget(jpegQualityLabel.QWidget)
+	fileForm.AddRowWithLayout(formatRow.QLayout)
 	root.AddWidget(fileGroup.QWidget)
 
 	titleField := qt.NewQLineEdit3(readSettingString(settings, "title", ""))
@@ -160,10 +164,7 @@ func Run() error {
 	autoMetadata := annotator.Metadata{DateTime: dateTime.Text()}
 	autoOutput := ""
 	defaultOutputPath := func(path string) string {
-		if saveAsJPEG.IsChecked() {
-			return annotator.DefaultJPEGOutputPath(path)
-		}
-		return annotator.DefaultOutputPath(path)
+		return annotator.DefaultOutputPath(path, outputFormat)
 	}
 	updatingFromMetadata := false
 	persistField := func(key string, value string) {
@@ -177,13 +178,11 @@ func Run() error {
 	processing.OnTextChanged(func() { persistField("processing", processing.ToPlainText()) })
 	author.OnTextChanged(func(value string) { persistField("author", value) })
 	copyright.OnTextChanged(func(value string) { persistField("copyright", value) })
-	saveAsJPEG.OnToggled(func(checked bool) {
-		preference := 0
-		if checked {
-			preference = 1
-		}
-		writeSettingInt(settings, "save-as-jpeg", preference)
-		jpegQualitySlider.SetEnabled(checked)
+	outputFormatCombo.OnActivated(func(index int) {
+		selected := outputFormatFromLabel(outputFormatCombo.ItemText(index))
+		outputFormat = selected
+		writeSettingString(settings, "output-format", selected)
+		jpegQualitySlider.SetEnabled(selected == "jpeg")
 		if input.Text() == "" {
 			return
 		}
@@ -193,7 +192,7 @@ func Run() error {
 			output.SetText(autoOutput)
 			return
 		}
-		output.SetText(outputPathForFormat(currentOutput, input.Text(), checked))
+		output.SetText(outputPathForFormat(currentOutput, input.Text(), selected))
 	})
 	jpegQualitySlider.OnValueChanged(func(step int) {
 		jpegQuality = step * 10
@@ -271,13 +270,16 @@ func Run() error {
 			detected = annotator.Metadata{}
 		}
 		isFITS := isFITSExtension(path)
+		detectedDateFormatted := formatDateTimeForDisplay(detected.DateTime)
 		conflicts := []metadataConflict{}
 		if isFITS {
+			detectedForConflict := detected
+			detectedForConflict.DateTime = detectedDateFormatted
 			conflicts = conflictingFITSMetadata(
 				dateTime.Text(),
 				instrument.Text(),
 				exposure.Text(),
-				detected,
+				detectedForConflict,
 			)
 		}
 		replaceConflicts := false
@@ -297,14 +299,14 @@ func Run() error {
 			replaceConflicts = answer == qt.QMessageBox__Yes
 		}
 
-		dateDetected := detected.DateTime
+		dateDetected := detectedDateFormatted
 		if dateDetected == "" {
 			dateDetected = time.Now().Format("2006-01-02 15:04:05")
 		}
 		updatingFromMetadata = true
 		dateConflict := metadataConflictPresent(conflicts, "Date/time")
 		if dateConflict && replaceConflicts {
-			dateTime.SetText(detected.DateTime)
+			dateTime.SetText(detectedDateFormatted)
 		} else if !dateConflict {
 			dateTime.SetText(updateAutoValue(dateTime.Text(), autoMetadata.DateTime, dateDetected))
 		}
@@ -326,11 +328,12 @@ func Run() error {
 		copyright.SetText(updateAutoValue(copyright.Text(), autoMetadata.Copyright, detected.Copyright))
 		updatingFromMetadata = false
 		autoMetadata = detected
+		autoMetadata.DateTime = detectedDateFormatted
 	}
 	browseInput.OnClicked(func() {
-		dialog := qt.NewQFileDialog5(window, "Select a FITS or TIFF image", initialDirectory)
+		dialog := qt.NewQFileDialog5(window, "Select a FITS, TIFF, or JPEG image", initialDirectory)
 		defer dialog.Delete()
-		dialog.SetNameFilters([]string{fitsInputFilter, tiffInputFilter, allInputFilter})
+		dialog.SetNameFilters([]string{fitsInputFilter, tiffInputFilter, jpegInputFilter, allInputFilter})
 		dialog.SelectNameFilter(selectedInputFilter)
 		dialog.SetFileMode(qt.QFileDialog__ExistingFile)
 		dialog.SetAcceptMode(qt.QFileDialog__AcceptOpen)
@@ -358,10 +361,7 @@ func Run() error {
 			return
 		}
 		rememberInitialDirectory(folder)
-		name := "annotated-image.fits"
-		if saveAsJPEG.IsChecked() {
-			name = "annotated-image.jpg"
-		}
+		name := "annotated-image.jpg"
 		if input.Text() != "" {
 			name = filepath.Base(defaultOutputPath(input.Text()))
 		}
@@ -427,7 +427,7 @@ func Run() error {
 			Input:           input.Text(),
 			Output:          output.Text(),
 			Corner:          corner.CurrentText(),
-			SaveAsJPEG:      saveAsJPEG.IsChecked(),
+			OutputFormat:    outputFormat,
 			JPEGQuality:     jpegQuality,
 			FontSize:        size,
 			FontColor:       fontColor,
@@ -478,12 +478,16 @@ func Run() error {
 	return nil
 }
 
-func outputPathForFormat(path, input string, saveAsJPEG bool) string {
+func outputPathForFormat(path, input, format string) string {
 	extension := filepath.Ext(path)
-	if saveAsJPEG {
+	switch format {
+	case "jpeg":
 		return strings.TrimSuffix(path, extension) + ".jpg"
+	case "png":
+		return strings.TrimSuffix(path, extension) + ".png"
+	default: // "tiff" — keep input extension
+		return strings.TrimSuffix(path, extension) + filepath.Ext(input)
 	}
-	return strings.TrimSuffix(path, extension) + filepath.Ext(input)
 }
 
 func outputFolderPath(outputPath, fallback string) (string, error) {
@@ -509,10 +513,44 @@ func jpegQualityOption(value int) int {
 
 func inputFileFilterOption(value string) string {
 	switch value {
-	case fitsInputFilter, tiffInputFilter, allInputFilter:
+	case fitsInputFilter, tiffInputFilter, jpegInputFilter, allInputFilter:
 		return value
 	default:
 		return fitsInputFilter
+	}
+}
+
+// outputFormatOption validates a persisted format string, defaulting to "jpeg".
+func outputFormatOption(value string) string {
+	switch value {
+	case "jpeg", "png", "tiff":
+		return value
+	default:
+		return "jpeg"
+	}
+}
+
+// outputFormatLabel converts an internal format string to the combo-box label.
+func outputFormatLabel(format string) string {
+	switch format {
+	case "png":
+		return "PNG"
+	case "tiff":
+		return "TIFF"
+	default:
+		return "JPEG"
+	}
+}
+
+// outputFormatFromLabel converts a combo-box label to the internal format string.
+func outputFormatFromLabel(label string) string {
+	switch label {
+	case "PNG":
+		return "png"
+	case "TIFF":
+		return "tiff"
+	default:
+		return "jpeg"
 	}
 }
 
@@ -750,4 +788,18 @@ func parseFontColorPreference(value string) (color.NRGBA, error) {
 func formatFontColorPreference(value color.Color) string {
 	rgba := color.NRGBAModel.Convert(value).(color.NRGBA)
 	return fmt.Sprintf("#%02X%02X%02X%02X", rgba.R, rgba.G, rgba.B, rgba.A)
+}
+
+// formatDateTimeForDisplay converts an ISO 8601 datetime string
+// ("yyyy-MM-ddTHH:mm:ss") to the system-locale short format.
+// Non-ISO strings (already human-readable) are returned unchanged.
+func formatDateTimeForDisplay(iso string) string {
+	dt := qt.QDateTime_FromString4(iso, "yyyy-MM-ddTHH:mm:ss")
+	defer dt.Delete()
+	if !dt.IsValid() {
+		return iso
+	}
+	locale := qt.NewQLocale()
+	defer locale.Delete()
+	return locale.ToString18(dt, qt.QLocale__ShortFormat)
 }
