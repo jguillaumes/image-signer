@@ -1,0 +1,60 @@
+name: Upload release artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Workflow run ID containing the package artifacts
+        required: true
+        type: string
+      release_tag:
+        description: Existing release tag to receive the artifacts
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    name: Upload existing artifacts
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Download macOS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ImageSigner-macos-arm64
+          path: release-assets/macos-arm64
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+      - name: Download Linux tarball artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ImageSigner-linux-amd64-tarball
+          path: release-assets/linux-amd64-tarball
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+      - name: Download Linux Flatpak artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ImageSigner-linux-amd64-flatpak
+          path: release-assets/linux-amd64-flatpak
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+      - name: Upload assets to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release upload "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            release-assets/macos-arm64/* \
+            release-assets/linux-amd64-tarball/* \
+            release-assets/linux-amd64-flatpak/* \
+            --clobber
