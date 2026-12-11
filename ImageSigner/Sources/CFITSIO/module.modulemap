@@ -1,0 +1,5 @@
+module CFITSIO [system] {
+    header "shim.h"
+    link "cfitsio"
+    export *
+}

@@ -24,8 +24,9 @@ Navigate to `ImageSigner/build/ImageSigner.app` and double-click
 
 ### 1. Load an Image
 - Click **"Select Image"** button in the top toolbar
-- Choose a JPEG, PNG, or TIFF file
+- Choose a JPEG, PNG, TIFF, or FITS file
 - Image previews in the left pane
+- Use the buttons below the preview to **flip horizontally**, **flip vertically**, or **rotate left/right**. They work on any file type (handy for FITS files stored upside down), apply to the exported image too, and reset when you load another image
 
 ### 2. Configure Export Settings
 
@@ -78,7 +79,7 @@ Persistent settings include:
 | JPEG   | ✅    | ✅     | With quality control |
 | PNG    | ✅    | ✅     | Lossless compression |
 | TIFF   | ✅    | ✅     | LZW compression |
-| FITS   | ⏳    | ⏳     | Coming in Phase 3 |
+| FITS   | ✅    | ❌     | Input only (2D or RGB image HDUs); export as JPEG, PNG, or TIFF |
 
 ---
 

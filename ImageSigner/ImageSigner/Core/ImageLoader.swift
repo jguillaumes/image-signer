@@ -7,7 +7,8 @@ actor ImageLoader {
     /// Loaded image data with metadata
     struct LoadedImage {
         let nsImage: NSImage
-        let format: ImageFormat
+        /// Raster format of the input; nil for FITS, which is input-only.
+        let format: ImageFormat?
         let size: CGSize
         let colorSpace: NSColorSpace
         let hasAlpha: Bool
@@ -15,6 +16,17 @@ actor ImageLoader {
     
     /// Load image from URL with format detection and validation
     func loadImage(from url: URL) async throws -> LoadedImage {
+        if FitsReader.isFITS(at: url) {
+            let nsImage = try FitsReader.readImage(at: url)
+            return LoadedImage(
+                nsImage: nsImage,
+                format: nil,
+                size: nsImage.size,
+                colorSpace: NSColorSpace.genericRGB,
+                hasAlpha: false
+            )
+        }
+        
         let data = try Data(contentsOf: url)
         
         // Detect format from magic bytes

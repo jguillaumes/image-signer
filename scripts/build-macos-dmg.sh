@@ -27,7 +27,7 @@ VERSION="${VERSION#v}"
   die "Version must be semantic, for example 1.0.0 or 1.0.0-rc.1."
 BUILD_VERSION="${VERSION%%[-+]*}"
 
-for tool in git swift codesign hdiutil ditto shasum; do
+for tool in git swift pkg-config otool install_name_tool codesign hdiutil ditto shasum; do
   command -v "$tool" >/dev/null 2>&1 || die "Required tool not found: $tool"
 done
 
@@ -51,6 +51,24 @@ EXECUTABLE=".build/release/ImageSigner"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks" "$APP/Contents/Resources"
 cp "$EXECUTABLE" "$APP/Contents/MacOS/ImageSigner"
 chmod +x "$APP/Contents/MacOS/ImageSigner"
+
+# Bundle CFITSIO so the app does not depend on a Homebrew installation.
+pkg-config --exists cfitsio || die "CFITSIO development files are not available through pkg-config."
+BUNDLED_EXECUTABLE="$APP/Contents/MacOS/ImageSigner"
+CFITSIO_LOAD_PATH="$(otool -L "$BUNDLED_EXECUTABLE" | awk '$1 ~ /libcfitsio.*\.dylib$/ { print $1; exit }')"
+[[ -n "$CFITSIO_LOAD_PATH" ]] || die "The built executable does not link to CFITSIO."
+CFITSIO_NAME="${CFITSIO_LOAD_PATH##*/}"
+CFITSIO_SOURCE="$CFITSIO_LOAD_PATH"
+if [[ ! -e "$CFITSIO_SOURCE" ]]; then
+  CFITSIO_SOURCE="$(pkg-config --variable=libdir cfitsio)/$CFITSIO_NAME"
+fi
+[[ -e "$CFITSIO_SOURCE" ]] || die "Could not locate CFITSIO library: $CFITSIO_NAME"
+
+cp -L "$CFITSIO_SOURCE" "$APP/Contents/Frameworks/$CFITSIO_NAME"
+chmod u+w "$APP/Contents/Frameworks/$CFITSIO_NAME"
+install_name_tool -id "@rpath/$CFITSIO_NAME" "$APP/Contents/Frameworks/$CFITSIO_NAME"
+install_name_tool -change "$CFITSIO_LOAD_PATH" \
+  "@executable_path/../Frameworks/$CFITSIO_NAME" "$BUNDLED_EXECUTABLE"
 
 [[ -f "$ROOT/assets/AppIcon.icns" ]] && cp "$ROOT/assets/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 [[ -f "$ROOT/assets/AppIcon.png" ]] && cp "$ROOT/assets/AppIcon.png" "$APP/Contents/Resources/AppIcon.png"

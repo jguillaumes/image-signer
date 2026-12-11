@@ -7,6 +7,7 @@ Native macOS application for annotating astronomical images with metadata overla
 - **macOS 13.0+** (Ventura or later)
 - **Xcode 15.0+** with Swift 5.9
 - **Swift Package Manager** (included with Xcode)
+- **CFITSIO** for FITS input (`brew install cfitsio`); it is bundled into the DMG by `scripts/build-macos-dmg.sh`
 
 ## Building
 
@@ -61,7 +62,7 @@ ImageSigner/
 | JPEG   | JPEG, PNG, TIFF   |
 | PNG    | JPEG, PNG, TIFF   |
 | TIFF   | JPEG, PNG, TIFF   |
-| FITS   | JPEG, PNG         |
+| FITS   | JPEG, PNG, TIFF   |
 
 ## Development
 

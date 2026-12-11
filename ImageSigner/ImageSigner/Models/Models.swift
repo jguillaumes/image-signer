@@ -12,6 +12,17 @@ struct ImageMetadata: Codable, Equatable {
     var processing: String = ""
     var author: String = ""
     var copyright: String = ""
+    
+    /// Returns a copy where every non-empty field of `extracted` replaces the current one.
+    func merging(extracted: ImageMetadata) -> ImageMetadata {
+        var result = self
+        func take(_ keyPath: WritableKeyPath<ImageMetadata, String>) {
+            if !extracted[keyPath: keyPath].isEmpty { result[keyPath: keyPath] = extracted[keyPath: keyPath] }
+        }
+        take(\.title); take(\.dateTime); take(\.location); take(\.instrument)
+        take(\.exposure); take(\.processing); take(\.author); take(\.copyright)
+        return result
+    }
 }
 
 enum AnnotationCorner: String, CaseIterable, Codable {
@@ -45,6 +56,8 @@ struct AnnotationConfig {
     let fontName: String
     let fontSize: Int
     let corner: AnnotationCorner
+    /// Flips and rotations applied to the input image before annotating it.
+    var transform: ImageTransform = ImageTransform()
 }
 
 enum ImageFormat: String, CaseIterable, Codable {
@@ -62,6 +75,7 @@ enum ImageSignerError: LocalizedError {
     case unsupportedFormat
     case annotationFailed(String)
     case exportFailed(String)
+    case loadFailed(String)
     
     var errorDescription: String? {
         switch self {
@@ -73,6 +87,8 @@ enum ImageSignerError: LocalizedError {
             return "Annotation failed: \(detail)"
         case .exportFailed(let detail):
             return "Export failed: \(detail)"
+        case .loadFailed(let detail):
+            return "Load failed: \(detail)"
         }
     }
 }

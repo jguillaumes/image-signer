@@ -15,8 +15,8 @@ enum ImageFormatDetector {
             return .png
         case "tiff", "tif":
             return .tiff
-        case "fits", "fit":
-            // FITS support will be added in Phase 3
+        case "fits", "fit", "fts":
+            // FITS is input-only and has no ImageFormat; see FitsReader.
             throw ImageSignerError.unsupportedFormat
         default:
             throw ImageSignerError.unsupportedFormat

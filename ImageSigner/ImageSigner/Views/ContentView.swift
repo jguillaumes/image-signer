@@ -66,6 +66,14 @@ struct ContentView: View {
                                 }
                             )
                     }
+                    
+                    HStack(spacing: 8) {
+                        transformButton("Flip Horizontally", systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right", action: appState.flipHorizontally)
+                        transformButton("Flip Vertically", systemImage: "arrow.up.and.down.righttriangle.up.righttriangle.down", action: appState.flipVertically)
+                        transformButton("Rotate Left", systemImage: "rotate.left", action: appState.rotateLeft)
+                        transformButton("Rotate Right", systemImage: "rotate.right", action: appState.rotateRight)
+                    }
+                    
                     Spacer()
                 }
                 .padding(12)
@@ -362,9 +370,18 @@ struct ContentView: View {
         }
     }
     
+    private func transformButton(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+        }
+        .buttonStyle(.bordered)
+        .help(title)
+        .accessibilityLabel(title)
+        .disabled(appState.currentImage == nil)
+    }
+    
     private func clearSelection() {
-        appState.currentImageURL = nil
-        appState.currentImage = nil
+        appState.clearImage()
         appState.metadata = ImageMetadata()
         appState.errorMessage = nil
     }

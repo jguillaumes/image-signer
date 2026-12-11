@@ -10,9 +10,20 @@ let package = Package(
         .executable(name: "ImageSigner", targets: ["ImageSigner"])
     ],
     targets: [
+        .systemLibrary(
+            name: "CFITSIO",
+            path: "Sources/CFITSIO",
+            pkgConfig: "cfitsio",
+            providers: [.brew(["cfitsio"])]
+        ),
+        .target(
+            name: "CFitsBridge",
+            dependencies: ["CFITSIO"],
+            path: "Sources/CFitsBridge"
+        ),
         .executableTarget(
             name: "ImageSigner",
-            dependencies: [],
+            dependencies: ["CFitsBridge"],
             path: "ImageSigner"
         ),
         .testTarget(

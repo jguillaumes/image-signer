@@ -13,7 +13,10 @@ actor ImageProcessor {
     func loadImage(from url: URL) async throws -> (nsImage: NSImage, metadata: ImageMetadata) {
         let loaded = try await imageLoader.loadImage(from: url)
         
-        let metadata = try await extractMetadata(from: url, format: loaded.format, nsImage: loaded.nsImage)
+        guard let format = loaded.format else {
+            return (loaded.nsImage, try FitsReader.readMetadata(at: url))
+        }
+        let metadata = try await extractMetadata(from: url, format: format, nsImage: loaded.nsImage)
         return (loaded.nsImage, metadata)
     }
     
@@ -34,10 +37,11 @@ actor ImageProcessor {
     func annotate(config: AnnotationConfig) async throws {
         // Load input image
         let loaded = try await imageLoader.loadImage(from: URL(fileURLWithPath: config.inputPath))
+        let baseImage = config.transform.apply(to: loaded.nsImage)
         
         // Phase 4 - Render annotation overlay
         let annotatedImage = await annotationRenderer.renderAnnotation(
-            on: loaded.nsImage,
+            on: baseImage,
             with: config.metadata,
             config: config
         )

@@ -92,7 +92,10 @@ final class AnnotationRendererTests: XCTestCase {
             metadata: metadata,
             jpegQuality: 80,
             boxWidthPercent: 30,
-            fontColor: NSColor.white
+            fontColor: NSColor.white,
+            fontName: "System",
+            fontSize: 11,
+            corner: .bottomLeft
         )
         
         let result = await renderer.renderAnnotation(on: image, with: metadata, config: config)
@@ -112,7 +115,10 @@ final class AnnotationRendererTests: XCTestCase {
             metadata: metadata,
             jpegQuality: 80,
             boxWidthPercent: 30,
-            fontColor: NSColor.white
+            fontColor: NSColor.white,
+            fontName: "System",
+            fontSize: 11,
+            corner: .bottomLeft
         )
         
         let result = await renderer.renderAnnotation(on: image, with: metadata, config: config)
