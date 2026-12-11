@@ -98,7 +98,7 @@ struct AppSettings: Codable {
     var jpegQuality: Int = 80
     var fontColorHex: String = "#FFFFFF"
     var fontName: String = "System"
-    var fontSize: Int = 11
+    var fontSize: Int = 22
     var textboxWidthPercent: Int = 20
     var annotationCorner: AnnotationCorner = .bottomLeft
     var lastInputDirectory: String?

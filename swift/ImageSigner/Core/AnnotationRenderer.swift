@@ -103,7 +103,11 @@ actor AnnotationRenderer {
         return lines
     }
     
-    /// Draw a text box with metadata
+    /// Minimum font size the auto-shrink loop will try before giving up.
+    private static let minFontSize = 7
+
+    /// Draw a text box with metadata, auto-shrinking the font if the box would
+    /// overflow the image. Mirrors the Go version's downward size loop.
     private func drawTextBox(
         lines: [String],
         imageSize: NSSize,
@@ -115,61 +119,99 @@ actor AnnotationRenderer {
     ) {
         let width = imageSize.width
         let height = imageSize.height
-        
-        // Box dimensions: percentage of image width
-        let boxWidth = width * CGFloat(boxWidthPercent) / 100.0
-        let padding: CGFloat = 8
-        let lineHeight: CGFloat = CGFloat(fontSize) + 3
-        
-        // Calculate box height based on number of lines
-        let textHeight = CGFloat(lines.count) * lineHeight + padding * 2
-        
-        // Position based on corner
-        let boxRect: NSRect
+        let margin: CGFloat = 8
+        let padding: CGFloat = 6
+
+        let maxBoxWidth = min(width - 2 * margin, width * CGFloat(boxWidthPercent) / 100.0)
+        let maxTextWidth = maxBoxWidth - 2 * padding
+        let availableHeight = height - 2 * margin
+
+        guard maxTextWidth > 0, availableHeight > 0 else { return }
+
+        // Try font sizes from the requested size down to the minimum.
+        var size = fontSize
+        while size >= Self.minFontSize {
+            let font = makeFont(name: fontName, size: size)
+            let lineHeight = font.ascender - font.descender + font.leading + 2
+
+            // Wrap all lines at this size and count total wrapped lines.
+            var wrappedLines: [String] = []
+            for line in lines {
+                wrappedLines.append(contentsOf: wrapText(line, maxWidth: maxTextWidth, font: font))
+            }
+
+            let boxHeight = CGFloat(wrappedLines.count) * lineHeight + 2 * padding
+            if boxHeight <= availableHeight {
+                // This size fits — commit and draw.
+                let boxRect = textBoxRect(
+                    corner: corner,
+                    width: width, height: height,
+                    boxWidth: maxBoxWidth, boxHeight: boxHeight,
+                    margin: margin
+                )
+                drawBoxBackground(boxRect)
+                drawTextLines(
+                    wrappedLines,
+                    startingAt: NSPoint(x: boxRect.minX + padding,
+                                       y: boxRect.maxY - padding - font.ascender),
+                    lineHeight: lineHeight,
+                    color: color,
+                    font: font
+                )
+                return
+            }
+            size -= 1
+        }
+        // If nothing fits, draw at minimum size anyway (may clip at the edge).
+        let font = makeFont(name: fontName, size: Self.minFontSize)
+        let lineHeight = font.ascender - font.descender + font.leading + 2
+        var wrappedLines: [String] = []
+        for line in lines {
+            wrappedLines.append(contentsOf: wrapText(line, maxWidth: maxTextWidth, font: font))
+        }
+        let boxHeight = min(CGFloat(wrappedLines.count) * lineHeight + 2 * padding, availableHeight)
+        let boxRect = textBoxRect(
+            corner: corner,
+            width: width, height: height,
+            boxWidth: maxBoxWidth, boxHeight: boxHeight,
+            margin: margin
+        )
+        drawBoxBackground(boxRect)
+        drawTextLines(
+            wrappedLines,
+            startingAt: NSPoint(x: boxRect.minX + padding,
+                                y: boxRect.maxY - padding - font.ascender),
+            lineHeight: lineHeight,
+            color: color,
+            font: font
+        )
+    }
+
+    /// Compute the box NSRect for a given corner, dimensions, and margin.
+    private func textBoxRect(
+        corner: AnnotationCorner,
+        width: CGFloat, height: CGFloat,
+        boxWidth: CGFloat, boxHeight: CGFloat,
+        margin: CGFloat
+    ) -> NSRect {
         switch corner {
         case .topLeft:
-            boxRect = NSRect(
-                x: padding,
-                y: height - textHeight - padding,
-                width: boxWidth,
-                height: textHeight
-            )
+            return NSRect(x: margin, y: height - boxHeight - margin, width: boxWidth, height: boxHeight)
         case .topRight:
-            boxRect = NSRect(
-                x: width - boxWidth - padding,
-                y: height - textHeight - padding,
-                width: boxWidth,
-                height: textHeight
-            )
+            return NSRect(x: width - boxWidth - margin, y: height - boxHeight - margin, width: boxWidth, height: boxHeight)
         case .bottomLeft:
-            boxRect = NSRect(
-                x: padding,
-                y: padding,
-                width: boxWidth,
-                height: textHeight
-            )
+            return NSRect(x: margin, y: margin, width: boxWidth, height: boxHeight)
         case .bottomRight:
-            boxRect = NSRect(
-                x: width - boxWidth - padding,
-                y: padding,
-                width: boxWidth,
-                height: textHeight
-            )
+            return NSRect(x: width - boxWidth - margin, y: margin, width: boxWidth, height: boxHeight)
         }
-        
-        // Draw semi-transparent background
-        drawBoxBackground(boxRect)
-        
-        // Draw text lines
-        drawTextLines(
-            lines,
-            startingAt: NSPoint(x: boxRect.minX + padding, y: boxRect.maxY - lineHeight),
-            lineHeight: lineHeight,
-            maxWidth: boxWidth - padding * 2,
-            color: color,
-            fontName: fontName,
-            fontSize: fontSize
-        )
+    }
+
+    /// Resolve font name to NSFont.
+    private func makeFont(name: String, size: Int) -> NSFont {
+        if name == "System" {
+            return NSFont.systemFont(ofSize: CGFloat(size))
+        }
+        return NSFont(name: name, size: CGFloat(size)) ?? NSFont.systemFont(ofSize: CGFloat(size))
     }
     
     /// Draw semi-transparent background box
@@ -179,42 +221,23 @@ actor AnnotationRenderer {
         NSBezierPath(rect: rect).fill()
     }
     
-    /// Draw text lines onto image
+    /// Draw pre-wrapped text lines onto the current graphics context.
     private func drawTextLines(
         _ lines: [String],
         startingAt origin: NSPoint,
         lineHeight: CGFloat,
-        maxWidth: CGFloat,
         color: NSColor,
-        fontName: String,
-        fontSize: Int
+        font: NSFont
     ) {
-        let font: NSFont
-        if fontName == "System" {
-            font = NSFont.systemFont(ofSize: CGFloat(fontSize))
-        } else {
-            font = NSFont(name: fontName, size: CGFloat(fontSize)) ?? NSFont.systemFont(ofSize: CGFloat(fontSize))
-        }
-        
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.lineHeightMultiple = 1.0
-        
         let attributes: [NSAttributedString.Key: Any] = [
             .font: font,
             .foregroundColor: color,
-            .paragraphStyle: paragraphStyle
         ]
-        
         var currentY = origin.y
-        
         for line in lines {
-            let wrappedLines = wrapText(line, maxWidth: maxWidth, font: font)
-            
-            for wrappedLine in wrappedLines {
-                let attributedString = NSAttributedString(string: wrappedLine, attributes: attributes)
-                attributedString.draw(at: NSPoint(x: origin.x, y: currentY))
-                currentY -= lineHeight
-            }
+            NSAttributedString(string: line, attributes: attributes)
+                .draw(at: NSPoint(x: origin.x, y: currentY))
+            currentY -= lineHeight
         }
     }
     

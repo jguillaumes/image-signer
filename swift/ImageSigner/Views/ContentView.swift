@@ -236,7 +236,7 @@ struct ContentView: View {
                                     Text("Font:")
                                         .frame(width: 70, alignment: .leading)
                                     Button(action: { showFontDialog = true }) {
-                                        Text("\(appState.settings.fontName) (\(appState.settings.fontSize)pt)")
+                                        Text("\(appState.settings.fontName) / \(FontSizeOption.label(for: appState.settings.fontSize))")
                                             .frame(maxWidth: 150, alignment: .leading)
                                     }
                                     .buttonStyle(.bordered)
@@ -338,17 +338,12 @@ struct ContentView: View {
                 }
                 .pickerStyle(.menu)
                 
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Font Size: \(appState.settings.fontSize)pt")
-                    Slider(
-                        value: Binding(
-                            get: { Double(appState.settings.fontSize) },
-                            set: { appState.settings.fontSize = Int($0) }
-                        ),
-                        in: 8...32,
-                        step: 1
-                    )
+                Picker("Size", selection: $appState.settings.fontSize) {
+                    ForEach(FontSizeOption.all, id: \.points) { option in
+                        Text(option.label).tag(option.points)
+                    }
                 }
+                .pickerStyle(.menu)
                 
                 Button("Done") {
                     showFontDialog = false
