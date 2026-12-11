@@ -10,7 +10,7 @@ struct ImageSignerApp: App {
                 .environmentObject(appState)
                 .frame(minWidth: 1200, minHeight: 800)
         }
-        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1200, height: 800)
         
         Settings {
             SettingsView()
@@ -18,3 +18,4 @@ struct ImageSignerApp: App {
         }
     }
 }
+
