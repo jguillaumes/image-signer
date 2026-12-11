@@ -1,0 +1,4 @@
+# SwiftPM and app bundle build outputs (regenerate with `swift build` / scripts/build-app.sh)
+.build/
+build/
+.swiftpm/
