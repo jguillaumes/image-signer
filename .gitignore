@@ -13,4 +13,6 @@ coverage*
 
 # Local editor settings
 .idea/
-image-signer
+# Go binary and vendored modules (CI generates go/vendor)
+/go/image-signer
+/go/vendor/

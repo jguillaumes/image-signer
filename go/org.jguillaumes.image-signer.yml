@@ -40,6 +40,11 @@ modules:
           - build
           - dist
           - image-signer
+      - type: file
+        path: ../LICENSE
+      - type: file
+        path: ../assets/AppIcon.svg
+        dest: assets
       - type: archive
         url: https://go.dev/dl/go1.26.1.linux-amd64.tar.gz
         sha256: 031f088e5d955bab8657ede27ad4e3bc5b7c1ba281f05f245bcc304f327c987a

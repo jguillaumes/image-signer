@@ -4,9 +4,18 @@ This file provides guidance to agents when working with code in this repository.
 
 ## Stack
 
-Go module `image-signer` with cgo. Requires **CFITSIO** (via `pkg-config cfitsio`) and **Qt 6** (`pkg-config Qt6Widgets`) plus C/C++ compilers. On macOS: `brew install cfitsio qtbase`.
+Go module `image-signer` (in `go/`) with cgo. Requires **CFITSIO** (via `pkg-config cfitsio`) and **Qt 6** (`pkg-config Qt6Widgets`) plus C/C++ compilers. On macOS: `brew install cfitsio qtbase`.
+
+## Repository layout
+
+- `go/` — Go implementation, Flatpak manifest (`go/org.jguillaumes.image-signer.yml`) and Linux packaging. **Run every Go command from `go/`.**
+- `swift/` — native macOS SwiftUI app (SwiftPM, `swift build` / `swift test` from `swift/`). FITS goes through the `CFitsBridge` C target, which mirrors the Go CFITSIO helpers.
+- `scripts/` — release packaging scripts used by CI; `assets/` — shared icons; `docs/` — cross-cutting notes (security review, original Swift migration plan).
+- Each edition has its own `README.md` (user guide with a UI mock-up) and `TECHNICAL.md` (maintainer guide); the root `README.md` only compares them and links to both. Update the one for the edition you change.
 
 ## Commands
+
+Run from `go/`:
 
 ```sh
 go test ./...          # run all tests
@@ -29,9 +38,9 @@ FITS tests require the CFITSIO dev library because `fits.go` uses cgo — they c
 ## Architecture
 
 ```
-cmd/image-signer/     CLI entry + argument dispatch (GUI vs CLI)
-internal/annotator/   Shared processing: Config, Metadata, Annotate(), format writers
-internal/gui/         Qt Widgets GUI (settings_bridge.cpp/go for QSettings workaround)
+go/cmd/image-signer/     CLI entry + argument dispatch (GUI vs CLI)
+go/internal/annotator/   Shared processing: Config, Metadata, Annotate(), format writers
+go/internal/gui/         Qt Widgets GUI (settings_bridge.cpp/go for QSettings workaround)
 ```
 
 Both CLI and GUI share `annotator.Config` / `annotator.Annotate()`. The GUI runs annotation on a worker goroutine and brings the result back to the Qt event loop via a timer.
@@ -90,7 +99,7 @@ Both CLI and GUI share `annotator.Config` / `annotator.Annotate()`. The GUI runs
 
 ## Packaging
 
-- macOS arm64 DMG: `./scripts/build-macos-dmg.sh [version]` (requires `macdeployqt`, `codesign`)
+- macOS arm64 DMG: `./scripts/build-macos-dmg.sh [version]` (builds the Swift app in `swift/`; requires `swift`, `pkg-config` with CFITSIO, `codesign`; bundles `libcfitsio`)
 - Linux amd64 tarball: `./scripts/build-linux-tarball.sh 1.0.0`
-- Flatpak manifest: `org.jguillaumes.image-signer.yml` (KDE 6.10 runtime, bundles CFITSIO)
+- Flatpak manifest: `go/org.jguillaumes.image-signer.yml` (KDE 6.10 runtime, bundles CFITSIO)
 - CI only builds on `workflow_dispatch` or published GitHub Release; pushes to `master` do **not** trigger builds.

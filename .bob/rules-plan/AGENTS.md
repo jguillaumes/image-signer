@@ -4,9 +4,9 @@ This file provides guidance to agents when working with code in this repository.
 
 ## Non-obvious architectural constraints
 
-- **`internal/annotator` must stay Qt-free**: The annotator package is imported by both the CLI and the GUI. Any Qt import would force the CLI to link against Qt. Keep all Qt code in `internal/gui`.
+- **`go/internal/annotator` must stay Qt-free**: The annotator package is imported by both the CLI and the GUI. Any Qt import would force the CLI to link against Qt. Keep all Qt code in `go/internal/gui`.
 
-- **FITS I/O is the only cgo boundary**: Only `internal/annotator/fits.go` uses cgo (CFITSIO). All other packages are pure Go. New format support should be pure Go unless a C library is unavoidable.
+- **FITS I/O is the only cgo boundary**: Only `go/internal/annotator/fits.go` uses cgo (CFITSIO). All other packages are pure Go. New format support should be pure Go unless a C library is unavoidable.
 
 - **Font rendering uses embedded Go fonts** (`golang.org/x/image/font/gofont/gobold` and `goregular`) — no host font dependency. Changing font families requires updating these imports and verifying the textbox size calculations still hold.
 

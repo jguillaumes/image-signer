@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="980" height="740" viewBox="0 0 980 740" role="img" aria-labelledby="title description">
   <title id="title">Image Signer desktop GUI mock-up</title>
-  <description id="description">Mock-up of the 700 by 680 pixel Image Signer desktop window with persistent input filters, JPEG quality controls, and a full-row processing field.</description>
+  <description id="description">Mock-up of the 700 by 680 pixel Image Signer desktop window with an output format selector, JPEG quality slider, and a full-row processing field.</description>
   <defs>
     <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
       <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#10233c" flood-opacity="0.22"/>
@@ -21,7 +21,7 @@
     <text x="490" y="43" fill="#2f3d49" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="13" text-anchor="middle">Image Signer</text>
   </g>
 
-  <text x="158" y="78" fill="#364957" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Add a technical and authorial textbox to a FITS or TIFF image.</text>
+  <text x="158" y="78" fill="#364957" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Add a technical and authorial textbox to a FITS, TIFF, or JPEG image.</text>
 
   <!-- Image files -->
   <rect x="152" y="92" width="676" height="142" rx="5" fill="#ffffff" stroke="#bbc7d1"/>
@@ -37,19 +37,20 @@
 
   <text x="166" y="177" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Output copy</text>
   <rect x="268" y="162" width="360" height="32" rx="3" fill="#ffffff" stroke="#abb8c4"/>
-  <text x="278" y="182" fill="#697d8b" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">NGC-2026_calibrated_annotated.fits</text>
+  <text x="278" y="182" fill="#697d8b" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">NGC-2026_calibrated_annotated.jpg</text>
   <rect x="636" y="162" width="92" height="32" rx="3" fill="#edf1f4" stroke="#abb8c4"/>
   <text x="682" y="182" fill="#304351" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" text-anchor="middle">Choose folder...</text>
   <rect x="736" y="162" width="74" height="32" rx="3" fill="#edf1f4" stroke="#abb8c4"/>
   <text x="773" y="182" fill="#304351" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" text-anchor="middle">Open folder</text>
 
-  <rect x="166" y="204" width="14" height="14" rx="2" fill="#ffffff" stroke="#718493"/>
-  <path d="M169 211 l3 3 6 -7" fill="none" stroke="#2574a9" stroke-width="2"/>
-  <text x="188" y="216" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Save annotated copy as JPEG</text>
-  <line x1="430" y1="212" x2="690" y2="212" stroke="#9aabb8" stroke-width="4" stroke-linecap="round"/>
-  <line x1="430" y1="212" x2="638" y2="212" stroke="#2574a9" stroke-width="4" stroke-linecap="round"/>
-  <circle cx="638" cy="212" r="7" fill="#ffffff" stroke="#2574a9" stroke-width="2"/>
-  <text x="708" y="216" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">80%</text>
+  <text x="166" y="216" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Output format</text>
+  <rect x="268" y="201" width="92" height="22" rx="3" fill="#edf1f4" stroke="#abb8c4"/>
+  <text x="278" y="216" fill="#304351" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">JPEG</text>
+  <path d="M342 209 l4 5 4 -5" fill="none" stroke="#5c6f7d" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="384" y1="212" x2="590" y2="212" stroke="#9aabb8" stroke-width="4" stroke-linecap="round"/>
+  <line x1="384" y1="212" x2="548" y2="212" stroke="#2574a9" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="548" cy="212" r="7" fill="#ffffff" stroke="#2574a9" stroke-width="2"/>
+  <text x="606" y="216" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">JPEG quality: 80%</text>
 
   <!-- Annotation -->
   <rect x="152" y="246" width="676" height="374" rx="5" fill="#ffffff" stroke="#bbc7d1"/>
@@ -95,17 +96,17 @@
   <text x="166" y="532" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Textbox corner</text>
   <rect x="268" y="516" width="258" height="32" rx="3" fill="#ffffff" stroke="#abb8c4"/>
   <text x="278" y="536" fill="#263944" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">bottom-right</text>
-  <path d="M508 526 l-5 5 5 5" fill="none" stroke="#697d8b" stroke-width="1.5"/>
+  <path d="M503 528 l5 5 5 -5" fill="none" stroke="#697d8b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="544" y="532" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Font size</text>
   <rect x="620" y="516" width="190" height="32" rx="3" fill="#ffffff" stroke="#abb8c4"/>
   <text x="630" y="536" fill="#263944" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Medium (22)</text>
-  <path d="M792 526 l-5 5 5 5" fill="none" stroke="#697d8b" stroke-width="1.5"/>
+  <path d="M787 528 l5 5 5 -5" fill="none" stroke="#697d8b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 
   <!-- Textbox width and font color -->
   <text x="166" y="576" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Textbox width</text>
   <rect x="268" y="560" width="258" height="32" rx="3" fill="#ffffff" stroke="#abb8c4"/>
   <text x="278" y="580" fill="#263944" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Medium (20%)</text>
-  <path d="M508 570 l-5 5 5 5" fill="none" stroke="#697d8b" stroke-width="1.5"/>
+  <path d="M503 572 l5 5 5 -5" fill="none" stroke="#697d8b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="544" y="576" fill="#425563" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12">Font color</text>
   <rect x="620" y="560" width="32" height="32" rx="3" fill="#ffffff" stroke="#abb8c4"/>
   <rect x="624" y="564" width="24" height="24" rx="2" fill="#ffffff"/>

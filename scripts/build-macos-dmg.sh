@@ -31,7 +31,7 @@ for tool in git swift pkg-config otool install_name_tool codesign hdiutil ditto 
   command -v "$tool" >/dev/null 2>&1 || die "Required tool not found: $tool"
 done
 
-SWIFT_DIR="$ROOT/ImageSigner"
+SWIFT_DIR="$ROOT/swift"
 [[ -d "$SWIFT_DIR" ]] || die "Swift project directory not found: $SWIFT_DIR"
 
 APP="$ROOT/build/Image Signer.app"

@@ -2,6 +2,21 @@
 
 Notable project changes are recorded here by release version.
 
+## 1.1.0-rc.3 - unreleased
+
+### Added
+
+- Native macOS SwiftUI app in `swift/` with live preview, FITS/TIFF/JPEG/PNG
+  input, JPEG/PNG/TIFF export, selectable textbox corner, font, size and colour,
+  persisted settings and metadata, and flip/rotate buttons for the image.
+
+### Changed
+
+- The macOS DMG is now built from the native Swift app and bundles CFITSIO; the
+  Go/Qt edition remains the source of the Linux Flatpak and tarball.
+- The repository is split into `go/` and `swift/`, each with its own README and
+  maintainer guide, plus a master README at the root.
+
 ## 1.1.0-rc.2 - 2026-12-08
 
 ### Fixed

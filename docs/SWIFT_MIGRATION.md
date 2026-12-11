@@ -19,7 +19,7 @@ This document outlines the migration from Qt6 C++ GUI to native macOS SwiftUI ap
 ## 📦 Project Structure
 
 ```
-ImageSigner/
+swift/
 ├── Package.swift                      # SwiftPM manifest
 ├── ImageSigner/
 │   ├── ImageSignerApp.swift           # @main entry point
@@ -219,8 +219,8 @@ ImageSigner/
 ## 🔗 References
 
 - **Apple Docs**: SwiftUI, AppKit ImageIO, UserDefaults
-- **Existing Go Code**: `internal/annotator/` for logic reference
-- **Qt GUI**: `internal/gui/` for UX inspiration
+- **Existing Go Code**: `go/internal/annotator/` for logic reference
+- **Qt GUI**: `go/internal/gui/` for UX inspiration
 - **AGENTS.md**: Build commands, architecture notes
 
 ---

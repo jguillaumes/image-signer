@@ -14,12 +14,8 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.mod
-          cache: false
       - name: Install build dependencies
-        run: brew install cfitsio qtbase
+        run: brew install cfitsio
       - name: Determine package version
         id: version
         shell: bash
@@ -57,7 +53,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v6
         with:
-          go-version-file: go.mod
+          go-version-file: go/go.mod
           cache: false
       - name: Determine package version
         id: version
@@ -85,7 +81,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v6
         with:
-          go-version-file: go.mod
+          go-version-file: go/go.mod
           cache: false
       - name: Install Flatpak build tools
         run: |
@@ -98,6 +94,7 @@ jobs:
           flatpak install --user --noninteractive flathub \
             org.kde.Platform//6.10 org.kde.Sdk//6.10
       - name: Prepare offline Go dependencies
+        working-directory: go
         run: go mod vendor
       - name: Determine package version
         id: version
@@ -116,7 +113,7 @@ jobs:
             --repo="$RUNNER_TEMP/flatpak-repo" \
             --default-branch=stable \
             "$RUNNER_TEMP/flatpak-build" \
-            org.jguillaumes.image-signer.yml
+            go/org.jguillaumes.image-signer.yml
           flatpak build-bundle \
             "$RUNNER_TEMP/flatpak-repo" \
             "$RUNNER_TEMP/ImageSigner-${VERSION}-linux-amd64.flatpak" \

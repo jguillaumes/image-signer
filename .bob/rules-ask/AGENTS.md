@@ -4,7 +4,7 @@ This file provides guidance to agents when working with code in this repository.
 
 ## Non-obvious documentation context
 
-- **`TECHNICAL.md`** is the authoritative maintainer reference — it covers build prerequisites, the full processing flow, format-specific implementation notes, output safety design, and change guidelines. The `README.md` is the user guide. When answering questions about internals, prefer `TECHNICAL.md`.
+- **`go/TECHNICAL.md`** (Go/Qt edition) and **`swift/TECHNICAL.md`** (native macOS app) are the authoritative maintainer references — it covers build prerequisites, the full processing flow, format-specific implementation notes, output safety design, and change guidelines. The `README.md` is the user guide. When answering questions about internals, prefer `TECHNICAL.md`.
 
 - **The GUI and CLI share the exact same processing entry point** (`annotator.Annotate`). There is no separate GUI-only code path for image writing.
 
