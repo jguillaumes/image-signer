@@ -1,0 +1,66 @@
+{
+  "" : {
+    "const-values" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageSigner-primary.swiftconstvalues",
+    "dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageSigner-primary.d",
+    "diagnostics" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageSigner-primary.dia",
+    "emit-module-dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageSigner-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageSigner-primary-emit-module.dia",
+    "pch" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageSigner-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageSigner-primary.swiftdeps"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Core/ImageLoader.swift" : {
+    "index-unit-output-path" : "/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageLoader.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageLoader.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageLoader.o"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Core/ImageProcessor.swift" : {
+    "index-unit-output-path" : "/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageProcessor.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageProcessor.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageProcessor.o"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Core/ImageWriter.swift" : {
+    "index-unit-output-path" : "/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageWriter.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageWriter.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageWriter.o"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/ImageSignerApp.swift" : {
+    "index-unit-output-path" : "/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageSignerApp.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageSignerApp.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageSignerApp.o"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Models/AppState.swift" : {
+    "index-unit-output-path" : "/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/AppState.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/AppState.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/AppState.o"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Models/Models.swift" : {
+    "index-unit-output-path" : "/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/Models.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/Models.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/Models.o"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Utils/ColorExtensions.swift" : {
+    "index-unit-output-path" : "/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ColorExtensions.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ColorExtensions.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ColorExtensions.o"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Utils/ImageFormatDetector.swift" : {
+    "index-unit-output-path" : "/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageFormatDetector.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageFormatDetector.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageFormatDetector.o"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Utils/NSImageExtensions.swift" : {
+    "index-unit-output-path" : "/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/NSImageExtensions.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/NSImageExtensions.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/NSImageExtensions.o"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Views/ContentView.swift" : {
+    "index-unit-output-path" : "/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ContentView.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ContentView.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ContentView.o"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Views/SettingsView.swift" : {
+    "index-unit-output-path" : "/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/SettingsView.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/SettingsView.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/SettingsView.o"
+  }
+}

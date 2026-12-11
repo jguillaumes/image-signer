@@ -1,0 +1,11 @@
+{
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Core/ImageLoader.swift" : {
+    "abi-baseline-json" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageSigner.abi.json",
+    "const-values" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageSigner-primary.swiftconstvalues",
+    "dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageSigner-primary.d",
+    "diagnostics" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageSigner-primary.dia",
+    "swiftdoc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageSigner.swiftdoc",
+    "swiftmodule" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageSigner.swiftmodule",
+    "swiftsourceinfo" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageSigner.swiftsourceinfo"
+  }
+}

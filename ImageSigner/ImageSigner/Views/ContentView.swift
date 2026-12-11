@@ -84,6 +84,18 @@ struct ContentView: View {
                             }
                         }
                         
+                        // Processing text (multi-line)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Processing Text")
+                                .font(.headline)
+                            
+                            TextEditor(text: $appState.metadata.processingText)
+                                .border(Color.gray.opacity(0.3))
+                                .cornerRadius(6)
+                                .frame(minHeight: 100)
+                                .font(.system(.body, design: .monospaced))
+                        }
+                        
                         // Export settings
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Export Settings")
@@ -150,18 +162,48 @@ struct ContentView: View {
                             }
                         }
                         
-                        // Error banner
-                        if let error = appState.errorMessage {
-                            HStack(spacing: 8) {
-                                Image(systemName: "exclamationmark.circle.fill")
-                                    .foregroundColor(.red)
-                                Text(error)
-                                    .foregroundColor(.red)
-                                    .font(.caption)
+                        // Processing/Status area
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Processing")
+                                .font(.headline)
+                            
+                            VStack(alignment: .leading, spacing: 4) {
+                                if appState.isProcessing {
+                                    HStack(spacing: 8) {
+                                        ProgressView()
+                                            .scaleEffect(0.8)
+                                        Text("Processing image...")
+                                            .font(.caption)
+                                            .foregroundColor(.secondary)
+                                    }
+                                } else if appState.currentImage != nil {
+                                    HStack(spacing: 8) {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .foregroundColor(.green)
+                                        Text("Image loaded and ready")
+                                            .font(.caption)
+                                            .foregroundColor(.secondary)
+                                    }
+                                } else {
+                                    Text("No image loaded")
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                }
+                                
+                                if let error = appState.errorMessage {
+                                    HStack(spacing: 8) {
+                                        Image(systemName: "exclamationmark.circle.fill")
+                                            .foregroundColor(.red)
+                                        Text(error)
+                                            .foregroundColor(.red)
+                                            .font(.caption)
+                                    }
+                                }
                             }
-                            .padding(8)
-                            .background(Color.red.opacity(0.1))
+                            .padding(10)
+                            .background(Color(.controlBackgroundColor))
                             .cornerRadius(6)
+                            .frame(minHeight: 60)
                         }
                         
                         Spacer()

@@ -10,6 +10,7 @@ struct ImageMetadata: Codable, Equatable {
     var instrument: String = ""
     var observer: String = ""
     var notes: String = ""
+    var processingText: String = ""
 }
 
 struct AnnotationConfig {
