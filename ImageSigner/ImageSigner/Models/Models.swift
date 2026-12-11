@@ -1,0 +1,70 @@
+import Foundation
+
+/// Data models for the image-signer application.
+
+struct ImageMetadata: Codable, Equatable {
+    var dateTime: String = ""
+    var exposure: String = ""
+    var temperature: String = ""
+    var instrument: String = ""
+    var observer: String = ""
+    var notes: String = ""
+}
+
+struct AnnotationConfig {
+    let inputPath: String
+    let outputPath: String
+    let format: ImageFormat
+    let metadata: ImageMetadata
+    let jpegQuality: Int
+    let boxWidthPercent: Int
+    let fontColor: NSColor
+}
+
+enum ImageFormat: String, CaseIterable {
+    case jpeg = "JPEG"
+    case png = "PNG"
+    case tiff = "TIFF"
+    
+    var fileExtension: String {
+        self.rawValue.lowercased()
+    }
+}
+
+enum ImageSignerError: LocalizedError {
+    case noImageLoaded
+    case unsupportedFormat
+    case annotationFailed(String)
+    case exportFailed(String)
+    
+    var errorDescription: String? {
+        switch self {
+        case .noImageLoaded:
+            return "No image loaded. Please select an image first."
+        case .unsupportedFormat:
+            return "This image format is not supported."
+        case .annotationFailed(let detail):
+            return "Annotation failed: \(detail)"
+        case .exportFailed(let detail):
+            return "Export failed: \(detail)"
+        }
+    }
+}
+
+struct AppSettings: Codable {
+    var outputFormat: ImageFormat = .jpeg
+    var jpegQuality: Int = 80
+    var fontColor: NSColor = .white
+    var textboxWidthPercent: Int = 20
+    var lastSelectedDirectory: String?
+    var lastSelectedFileFilter: String?
+    
+    enum CodingKeys: String, CodingKey {
+        case outputFormat = "output-format"
+        case jpegQuality = "jpeg-quality"
+        case fontColor = "font-color"
+        case textboxWidthPercent = "textbox-width-percent"
+        case lastSelectedDirectory = "initial-directory"
+        case lastSelectedFileFilter = "input-file-filter"
+    }
+}
