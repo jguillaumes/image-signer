@@ -38,6 +38,8 @@ actor AnnotationRenderer {
             lines: lines,
             imageSize: size,
             color: config.fontColor,
+            fontName: config.fontName,
+            fontSize: config.fontSize,
             boxWidthPercent: config.boxWidthPercent,
             corner: config.corner
         )
@@ -89,6 +91,8 @@ actor AnnotationRenderer {
         lines: [String],
         imageSize: NSSize,
         color: NSColor,
+        fontName: String,
+        fontSize: Int,
         boxWidthPercent: Int,
         corner: AnnotationCorner
     ) {
@@ -98,7 +102,7 @@ actor AnnotationRenderer {
         // Box dimensions: percentage of image width
         let boxWidth = width * CGFloat(boxWidthPercent) / 100.0
         let padding: CGFloat = 8
-        let lineHeight: CGFloat = 14
+        let lineHeight: CGFloat = CGFloat(fontSize) + 3
         
         // Calculate box height based on number of lines
         let textHeight = CGFloat(lines.count) * lineHeight + padding * 2
@@ -145,7 +149,9 @@ actor AnnotationRenderer {
             startingAt: NSPoint(x: boxRect.minX + padding, y: boxRect.maxY - lineHeight),
             lineHeight: lineHeight,
             maxWidth: boxWidth - padding * 2,
-            color: color
+            color: color,
+            fontName: fontName,
+            fontSize: fontSize
         )
     }
     
@@ -168,9 +174,17 @@ actor AnnotationRenderer {
         startingAt origin: NSPoint,
         lineHeight: CGFloat,
         maxWidth: CGFloat,
-        color: NSColor
+        color: NSColor,
+        fontName: String,
+        fontSize: Int
     ) {
-        let font = NSFont.systemFont(ofSize: 11)
+        let font: NSFont
+        if fontName == "System" {
+            font = NSFont.systemFont(ofSize: CGFloat(fontSize))
+        } else {
+            font = NSFont(name: fontName, size: CGFloat(fontSize)) ?? NSFont.systemFont(ofSize: CGFloat(fontSize))
+        }
+        
         let paragraphStyle = NSMutableParagraphStyle()
         paragraphStyle.lineHeightMultiple = 1.0
         

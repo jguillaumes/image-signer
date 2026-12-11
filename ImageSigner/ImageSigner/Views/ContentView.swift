@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject var appState: AppState
     @State private var showFileDialog = false
+    @State private var showFontDialog = false
     
     var body: some View {
         VStack(spacing: 0) {
@@ -222,6 +223,17 @@ struct ContentView: View {
                                         .frame(maxWidth: 60)
                                     Spacer()
                                 }
+                                
+                                HStack {
+                                    Text("Font:")
+                                        .frame(width: 70, alignment: .leading)
+                                    Button(action: { showFontDialog = true }) {
+                                        Text("\(appState.settings.fontName) (\(appState.settings.fontSize)pt)")
+                                            .frame(maxWidth: 150, alignment: .leading)
+                                    }
+                                    .buttonStyle(.bordered)
+                                    Spacer()
+                                }
                             }
                         }
                         
@@ -302,6 +314,44 @@ struct ContentView: View {
             allowedContentTypes: [.image, .data],
             onCompletion: handleFileSelection
         )
+        .sheet(isPresented: $showFontDialog) {
+            VStack(spacing: 20) {
+                Text("Choose Font")
+                    .font(.headline)
+                
+                Picker("Font", selection: $appState.settings.fontName) {
+                    Text("System").tag("System")
+                    Text("Courier").tag("Courier")
+                    Text("Helvetica").tag("Helvetica")
+                    Text("Times New Roman").tag("Times New Roman")
+                    Text("Verdana").tag("Verdana")
+                    Text("Georgia").tag("Georgia")
+                    Text("Arial").tag("Arial")
+                }
+                .pickerStyle(.menu)
+                
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Font Size: \(appState.settings.fontSize)pt")
+                    Slider(
+                        value: Binding(
+                            get: { Double(appState.settings.fontSize) },
+                            set: { appState.settings.fontSize = Int($0) }
+                        ),
+                        in: 8...32,
+                        step: 1
+                    )
+                }
+                
+                Button("Done") {
+                    showFontDialog = false
+                }
+                .buttonStyle(.borderedProminent)
+                
+                Spacer()
+            }
+            .padding(20)
+            .frame(minWidth: 300, minHeight: 200)
+        }
     }
     
     private func handleFileSelection(result: Result<URL, Error>) {
@@ -342,11 +392,34 @@ struct ContentView: View {
         
         savePanel.begin { response in
             if response == .OK, let url = savePanel.url {
-                // Save the output directory for next time
-                self.appState.settings.lastOutputDirectory = url.deletingLastPathComponent().path
-                self.appState.annotateAndExport(to: url)
+                // Check if file exists
+                if FileManager.default.fileExists(atPath: url.path) {
+                    self.showOverwriteWarning(for: url)
+                } else {
+                    self.performExport(to: url)
+                }
             }
         }
+    }
+    
+    private func showOverwriteWarning(for url: URL) {
+        let alert = NSAlert()
+        alert.messageText = "File Already Exists"
+        alert.informativeText = "The file '\(url.lastPathComponent)' already exists. Do you want to overwrite it?"
+        alert.addButton(withTitle: "Overwrite")
+        alert.addButton(withTitle: "Cancel")
+        alert.alertStyle = .warning
+        
+        let response = alert.runModal()
+        if response == .alertFirstButtonReturn {
+            performExport(to: url)
+        }
+    }
+    
+    private func performExport(to url: URL) {
+        // Save the output directory for next time
+        appState.settings.lastOutputDirectory = url.deletingLastPathComponent().path
+        appState.annotateAndExport(to: url)
     }
 }
 

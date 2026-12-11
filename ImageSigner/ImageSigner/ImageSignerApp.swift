@@ -19,10 +19,19 @@ struct ImageSignerApp: App {
                 .frame(minWidth: 1200, minHeight: 800)
         }
         .defaultSize(width: 1200, height: 800)
+        .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings") {
+                    NSApp.sendAction(Selector(("showPreferencesWindow:")), to: nil, from: nil)
+                }
+                .keyboardShortcut(",", modifiers: .command)
+            }
+        }
         
         Settings {
             SettingsView()
                 .environmentObject(appState)
+                .frame(minWidth: 500, minHeight: 400)
         }
     }
 }

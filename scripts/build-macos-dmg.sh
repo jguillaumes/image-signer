@@ -27,41 +27,33 @@ VERSION="${VERSION#v}"
   die "Version must be semantic, for example 1.0.0 or 1.0.0-rc.1."
 BUILD_VERSION="${VERSION%%[-+]*}"
 
-for tool in go git pkg-config macdeployqt otool install_name_tool codesign hdiutil ditto shasum; do
+for tool in git swift codesign hdiutil ditto shasum; do
   command -v "$tool" >/dev/null 2>&1 || die "Required tool not found: $tool"
 done
 
-pkg-config --exists Qt6Widgets || die "Qt Widgets development files are not available through pkg-config."
-pkg-config --exists cfitsio || die "CFITSIO development files are not available through pkg-config."
+SWIFT_DIR="$ROOT/ImageSigner"
+[[ -d "$SWIFT_DIR" ]] || die "Swift project directory not found: $SWIFT_DIR"
 
 APP="$ROOT/build/Image Signer.app"
-EXECUTABLE="$APP/Contents/MacOS/ImageSigner"
 STAGING="$ROOT/build/Image Signer DMG staging"
 DIST="$ROOT/dist"
 DMG="$DIST/ImageSigner-${VERSION}-arm64.dmg"
-CFITSIO_LIBDIR="$(pkg-config --variable=libdir cfitsio)"
 
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks" "$DIST"
-go build -o "$EXECUTABLE" ./cmd/image-signer
-mkdir -p "$APP/Contents/Resources"
-cp "$ROOT/assets/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
-cp "$ROOT/assets/AppIcon.png" "$APP/Contents/Resources/AppIcon.png"
+mkdir -p "$DIST"
 
-CFITSIO_LOAD_PATH="$(otool -L "$EXECUTABLE" | awk '$1 ~ /libcfitsio.*\.dylib$/ { print $1; exit }')"
-[[ -n "$CFITSIO_LOAD_PATH" ]] || die "The built executable does not link to CFITSIO."
-CFITSIO_NAME="${CFITSIO_LOAD_PATH##*/}"
-CFITSIO_SOURCE="$CFITSIO_LOAD_PATH"
-if [[ ! -e "$CFITSIO_SOURCE" ]]; then
-  CFITSIO_SOURCE="$CFITSIO_LIBDIR/$CFITSIO_NAME"
-fi
-[[ -e "$CFITSIO_SOURCE" ]] || die "Could not locate CFITSIO library: $CFITSIO_NAME"
+cd "$SWIFT_DIR"
+swift build -c release 2>&1 | grep -E "(Building|Build complete)" || true
 
-cp -L "$CFITSIO_SOURCE" "$APP/Contents/Frameworks/$CFITSIO_NAME"
-chmod u+w "$APP/Contents/Frameworks/$CFITSIO_NAME"
-install_name_tool -id "@rpath/$CFITSIO_NAME" "$APP/Contents/Frameworks/$CFITSIO_NAME"
-install_name_tool -change "$CFITSIO_LOAD_PATH" \
-  "@executable_path/../Frameworks/$CFITSIO_NAME" "$EXECUTABLE"
+EXECUTABLE=".build/release/ImageSigner"
+[[ -f "$EXECUTABLE" ]] || die "Swift build failed; executable not found: $EXECUTABLE"
+
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks" "$APP/Contents/Resources"
+cp "$EXECUTABLE" "$APP/Contents/MacOS/ImageSigner"
+chmod +x "$APP/Contents/MacOS/ImageSigner"
+
+[[ -f "$ROOT/assets/AppIcon.icns" ]] && cp "$ROOT/assets/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+[[ -f "$ROOT/assets/AppIcon.png" ]] && cp "$ROOT/assets/AppIcon.png" "$APP/Contents/Resources/AppIcon.png"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -95,27 +87,6 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
-
-macdeployqt "$APP" -always-overwrite -no-plugins -no-codesign \
-  -libpath="$APP/Contents/Frameworks"
-QT_PLUGIN_DIR="$(pkg-config --variable=prefix Qt6Widgets)/share/qt/plugins"
-[[ -f "$QT_PLUGIN_DIR/platforms/libqcocoa.dylib" ]] ||
-  die "Could not locate Qt's Cocoa platform plugin under $QT_PLUGIN_DIR."
-mkdir -p "$APP/Contents/PlugIns/platforms"
-cp -L "$QT_PLUGIN_DIR/platforms/libqcocoa.dylib" "$APP/Contents/PlugIns/platforms/"
-
-shopt -s nullglob
-for library in "$APP/Contents/Frameworks/"*.dylib; do
-  while IFS= read -r dependency; do
-    dependency_name="${dependency##*/}"
-    [[ "$dependency_name" != "${library##*/}" ]] || continue
-    [[ -f "$APP/Contents/Frameworks/$dependency_name" ]] || continue
-    if ! otool -l "$library" | grep -Fq 'path @loader_path '; then
-      install_name_tool -add_rpath "@loader_path" "$library"
-    fi
-    break
-  done < <(otool -L "$library" | awk '$1 ~ /^@rpath\// { print $1 }')
-done
 
 codesign --force --deep --sign - "$APP"
 codesign --verify --deep --strict "$APP"

@@ -42,6 +42,8 @@ struct AnnotationConfig {
     let jpegQuality: Int
     let boxWidthPercent: Int
     let fontColor: NSColor
+    let fontName: String
+    let fontSize: Int
     let corner: AnnotationCorner
 }
 
@@ -79,19 +81,25 @@ struct AppSettings: Codable {
     var outputFormat: ImageFormat = .jpeg
     var jpegQuality: Int = 80
     var fontColorHex: String = "#FFFFFF"
+    var fontName: String = "System"
+    var fontSize: Int = 11
     var textboxWidthPercent: Int = 20
     var annotationCorner: AnnotationCorner = .bottomLeft
     var lastInputDirectory: String?
     var lastOutputDirectory: String?
+    var savedMetadata: ImageMetadata = ImageMetadata()
     
     enum CodingKeys: String, CodingKey {
         case outputFormat = "output-format"
         case jpegQuality = "jpeg-quality"
         case fontColorHex = "font-color"
+        case fontName = "font-name"
+        case fontSize = "font-size"
         case textboxWidthPercent = "textbox-width-percent"
         case annotationCorner = "annotation-corner"
         case lastInputDirectory = "initial-directory"
         case lastOutputDirectory = "output-directory"
+        case savedMetadata = "saved-metadata"
     }
     
     /// Convert NSColor to AppSettings (storing hex)
@@ -102,5 +110,13 @@ struct AppSettings: Codable {
     /// Get NSColor from stored hex
     func getFontColor() -> NSColor {
         NSColor(hex: fontColorHex) ?? .white
+    }
+    
+    /// Get NSFont from stored name and size
+    func getFont() -> NSFont {
+        if fontName == "System" {
+            return NSFont.systemFont(ofSize: CGFloat(fontSize))
+        }
+        return NSFont(name: fontName, size: CGFloat(fontSize)) ?? NSFont.systemFont(ofSize: CGFloat(fontSize))
     }
 }

@@ -10,6 +10,7 @@ class AppState: ObservableObject {
     @Published var annotatedPreview: NSImage?
     @Published var metadata: ImageMetadata = ImageMetadata() {
         didSet {
+            settings.savedMetadata = metadata
             updateAnnotationPreview()
         }
     }
@@ -26,6 +27,8 @@ class AppState: ObservableObject {
     
     init() {
         loadSettings()
+        // Restore saved metadata when app starts
+        self.metadata = settings.savedMetadata
     }
     
     // MARK: - Image Loading
@@ -37,7 +40,21 @@ class AppState: ObservableObject {
                 let result = try await imageProcessor.loadImage(from: url)
                 await MainActor.run {
                     self.currentImage = result.nsImage
-                    self.metadata = result.metadata
+                    
+                    // Check if extracted metadata has any values
+                    let hasExtractedMetadata = !result.metadata.title.isEmpty ||
+                        !result.metadata.dateTime.isEmpty ||
+                        !result.metadata.location.isEmpty ||
+                        !result.metadata.instrument.isEmpty ||
+                        !result.metadata.exposure.isEmpty ||
+                        !result.metadata.author.isEmpty ||
+                        !result.metadata.copyright.isEmpty
+                    
+                    if hasExtractedMetadata {
+                        // Ask user if they want to replace current metadata
+                        self.showMetadataReplaceDialog(with: result.metadata)
+                    }
+                    
                     self.errorMessage = nil
                     self.updateAnnotationPreview()
                 }
@@ -47,6 +64,21 @@ class AppState: ObservableObject {
                 }
             }
         }
+    }
+    
+    private func showMetadataReplaceDialog(with extractedMetadata: ImageMetadata) {
+        let alert = NSAlert()
+        alert.messageText = "Image Contains Metadata"
+        alert.informativeText = "The image has embedded metadata. Do you want to replace your current field values with the extracted metadata?"
+        alert.addButton(withTitle: "Replace")
+        alert.addButton(withTitle: "Keep Current")
+        alert.alertStyle = .informational
+        
+        let response = alert.runModal()
+        if response == .alertFirstButtonReturn {
+            self.metadata = extractedMetadata
+        }
+        // If "Keep Current" is clicked, do nothing (metadata stays as is)
     }
     
     // MARK: - Live Annotation Preview
@@ -66,6 +98,8 @@ class AppState: ObservableObject {
                 jpegQuality: settings.jpegQuality,
                 boxWidthPercent: settings.textboxWidthPercent,
                 fontColor: settings.getFontColor(),
+                fontName: settings.fontName,
+                fontSize: settings.fontSize,
                 corner: settings.annotationCorner
             )
             
@@ -100,6 +134,8 @@ class AppState: ObservableObject {
                     jpegQuality: settings.jpegQuality,
                     boxWidthPercent: settings.textboxWidthPercent,
                     fontColor: settings.getFontColor(),
+                    fontName: settings.fontName,
+                    fontSize: settings.fontSize,
                     corner: settings.annotationCorner
                 )
                 
