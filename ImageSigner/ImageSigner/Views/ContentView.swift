@@ -80,7 +80,10 @@ struct ContentView: View {
                             HStack {
                                 Text("JPEG Quality")
                                 Spacer()
-                                Slider(value: Double($appState.settings.jpegQuality), in: 10...100, step: 10)
+                                Slider(value: Binding(
+                                    get: { Double(appState.settings.jpegQuality) },
+                                    set: { appState.settings.jpegQuality = Int($0) }
+                                ), in: 10...100, step: 10)
                                     .frame(maxWidth: 150)
                                 Text("\(appState.settings.jpegQuality)%")
                                     .frame(width: 40)
@@ -90,7 +93,10 @@ struct ContentView: View {
                         HStack {
                             Text("Textbox Width")
                             Spacer()
-                            Slider(value: Double($appState.settings.textboxWidthPercent), in: 1...100, step: 1)
+                            Slider(value: Binding(
+                                get: { Double(appState.settings.textboxWidthPercent) },
+                                set: { appState.settings.textboxWidthPercent = Int($0) }
+                            ), in: 1...100, step: 1)
                                 .frame(maxWidth: 150)
                             Text("\(appState.settings.textboxWidthPercent)%")
                                 .frame(width: 40)
@@ -101,7 +107,11 @@ struct ContentView: View {
                         HStack {
                             Text("Font Color")
                             Spacer()
-                            ColorPicker("", selection: $appState.settings.fontColor)
+                            let fontColor = Binding(
+                                get: { appState.settings.getFontColor().swiftUIColor },
+                                set: { appState.settings.setFontColor($0.nsColor) }
+                            )
+                            ColorPicker("", selection: fontColor)
                         }
                     }
                 }
@@ -167,7 +177,7 @@ struct ContentView: View {
     private func exportImage() {
         let savePanel = NSSavePanel()
         savePanel.allowedContentTypes = [.image]
-        savePanel.defaultName = "annotated.\(appState.settings.outputFormat.fileExtension)"
+        savePanel.nameFieldStringValue = "annotated.\(appState.settings.outputFormat.fileExtension)"
         
         savePanel.begin { response in
             if response == .OK, let url = savePanel.url {

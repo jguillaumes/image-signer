@@ -1,0 +1,4 @@
+module ImageSigner {
+header "ImageSigner-Swift.h"
+export *
+}

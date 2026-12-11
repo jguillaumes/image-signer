@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 
 /// Data models for the image-signer application.
 
@@ -21,7 +22,7 @@ struct AnnotationConfig {
     let fontColor: NSColor
 }
 
-enum ImageFormat: String, CaseIterable {
+enum ImageFormat: String, CaseIterable, Codable {
     case jpeg = "JPEG"
     case png = "PNG"
     case tiff = "TIFF"
@@ -54,7 +55,7 @@ enum ImageSignerError: LocalizedError {
 struct AppSettings: Codable {
     var outputFormat: ImageFormat = .jpeg
     var jpegQuality: Int = 80
-    var fontColor: NSColor = .white
+    var fontColorHex: String = "#FFFFFF"
     var textboxWidthPercent: Int = 20
     var lastSelectedDirectory: String?
     var lastSelectedFileFilter: String?
@@ -62,9 +63,19 @@ struct AppSettings: Codable {
     enum CodingKeys: String, CodingKey {
         case outputFormat = "output-format"
         case jpegQuality = "jpeg-quality"
-        case fontColor = "font-color"
+        case fontColorHex = "font-color"
         case textboxWidthPercent = "textbox-width-percent"
         case lastSelectedDirectory = "initial-directory"
         case lastSelectedFileFilter = "input-file-filter"
+    }
+    
+    /// Convert NSColor to AppSettings (storing hex)
+    mutating func setFontColor(_ color: NSColor) {
+        fontColorHex = color.hexString
+    }
+    
+    /// Get NSColor from stored hex
+    func getFontColor() -> NSColor {
+        NSColor(hex: fontColorHex) ?? .white
     }
 }

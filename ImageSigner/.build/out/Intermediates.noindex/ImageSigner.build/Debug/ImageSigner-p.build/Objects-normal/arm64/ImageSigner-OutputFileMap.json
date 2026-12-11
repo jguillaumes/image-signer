@@ -1,0 +1,119 @@
+{
+  "" : {
+    "diagnostics" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageSigner-primary.dia",
+    "emit-module-dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageSigner-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageSigner-primary-emit-module.dia",
+    "pch" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageSigner-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageSigner-primary.swiftdeps"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Core/ImageLoader.swift" : {
+    "const-values" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageLoader.swiftconstvalues",
+    "dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageLoader.d",
+    "diagnostics" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageLoader.dia",
+    "index-unit-output-path" : "/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageLoader.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageLoader.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageLoader.o",
+    "swift-dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageLoader.swiftdeps",
+    "swiftmodule" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageLoader~partial.swiftmodule"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Core/ImageProcessor.swift" : {
+    "const-values" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageProcessor.swiftconstvalues",
+    "dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageProcessor.d",
+    "diagnostics" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageProcessor.dia",
+    "index-unit-output-path" : "/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageProcessor.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageProcessor.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageProcessor.o",
+    "swift-dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageProcessor.swiftdeps",
+    "swiftmodule" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageProcessor~partial.swiftmodule"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Core/ImageWriter.swift" : {
+    "const-values" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageWriter.swiftconstvalues",
+    "dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageWriter.d",
+    "diagnostics" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageWriter.dia",
+    "index-unit-output-path" : "/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageWriter.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageWriter.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageWriter.o",
+    "swift-dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageWriter.swiftdeps",
+    "swiftmodule" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageWriter~partial.swiftmodule"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/ImageSignerApp.swift" : {
+    "const-values" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageSignerApp.swiftconstvalues",
+    "dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageSignerApp.d",
+    "diagnostics" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageSignerApp.dia",
+    "index-unit-output-path" : "/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageSignerApp.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageSignerApp.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageSignerApp.o",
+    "swift-dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageSignerApp.swiftdeps",
+    "swiftmodule" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageSignerApp~partial.swiftmodule"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Models/AppState.swift" : {
+    "const-values" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/AppState.swiftconstvalues",
+    "dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/AppState.d",
+    "diagnostics" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/AppState.dia",
+    "index-unit-output-path" : "/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/AppState.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/AppState.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/AppState.o",
+    "swift-dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/AppState.swiftdeps",
+    "swiftmodule" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/AppState~partial.swiftmodule"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Models/Models.swift" : {
+    "const-values" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/Models.swiftconstvalues",
+    "dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/Models.d",
+    "diagnostics" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/Models.dia",
+    "index-unit-output-path" : "/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/Models.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/Models.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/Models.o",
+    "swift-dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/Models.swiftdeps",
+    "swiftmodule" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/Models~partial.swiftmodule"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Utils/ColorExtensions.swift" : {
+    "const-values" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ColorExtensions.swiftconstvalues",
+    "dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ColorExtensions.d",
+    "diagnostics" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ColorExtensions.dia",
+    "index-unit-output-path" : "/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ColorExtensions.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ColorExtensions.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ColorExtensions.o",
+    "swift-dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ColorExtensions.swiftdeps",
+    "swiftmodule" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ColorExtensions~partial.swiftmodule"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Utils/ImageFormatDetector.swift" : {
+    "const-values" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageFormatDetector.swiftconstvalues",
+    "dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageFormatDetector.d",
+    "diagnostics" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageFormatDetector.dia",
+    "index-unit-output-path" : "/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageFormatDetector.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageFormatDetector.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageFormatDetector.o",
+    "swift-dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageFormatDetector.swiftdeps",
+    "swiftmodule" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ImageFormatDetector~partial.swiftmodule"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Utils/NSImageExtensions.swift" : {
+    "const-values" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/NSImageExtensions.swiftconstvalues",
+    "dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/NSImageExtensions.d",
+    "diagnostics" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/NSImageExtensions.dia",
+    "index-unit-output-path" : "/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/NSImageExtensions.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/NSImageExtensions.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/NSImageExtensions.o",
+    "swift-dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/NSImageExtensions.swiftdeps",
+    "swiftmodule" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/NSImageExtensions~partial.swiftmodule"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Views/ContentView.swift" : {
+    "const-values" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ContentView.swiftconstvalues",
+    "dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ContentView.d",
+    "diagnostics" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ContentView.dia",
+    "index-unit-output-path" : "/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ContentView.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ContentView.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ContentView.o",
+    "swift-dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ContentView.swiftdeps",
+    "swiftmodule" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/ContentView~partial.swiftmodule"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Views/SettingsView.swift" : {
+    "const-values" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/SettingsView.swiftconstvalues",
+    "dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/SettingsView.d",
+    "diagnostics" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/SettingsView.dia",
+    "index-unit-output-path" : "/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/SettingsView.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/SettingsView.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/SettingsView.o",
+    "swift-dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/SettingsView.swiftdeps",
+    "swiftmodule" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSigner-p.build/Objects-normal/arm64/SettingsView~partial.swiftmodule"
+  }
+}

@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import AppKit
 
 /// Central app state management for the image-signer macOS application.
 /// Tracks the current image, metadata, settings, and processing state.
@@ -9,9 +10,17 @@ class AppState: ObservableObject {
     @Published var metadata: ImageMetadata = ImageMetadata()
     @Published var isProcessing = false
     @Published var errorMessage: String?
-    @Published var settings: AppSettings = AppSettings()
+    @Published var settings: AppSettings = AppSettings() {
+        didSet {
+            saveSettings()
+        }
+    }
     
     private let imageProcessor = ImageProcessor()
+    
+    init() {
+        loadSettings()
+    }
     
     // MARK: - Image Loading
     
@@ -51,7 +60,7 @@ class AppState: ObservableObject {
                     metadata: metadata,
                     jpegQuality: settings.jpegQuality,
                     boxWidthPercent: settings.textboxWidthPercent,
-                    fontColor: settings.fontColor
+                    fontColor: settings.getFontColor()
                 )
                 
                 try await imageProcessor.annotate(config: config)
@@ -66,6 +75,21 @@ class AppState: ObservableObject {
                     self.errorMessage = "Annotation failed: \(error.localizedDescription)"
                 }
             }
+        }
+    }
+    
+    // MARK: - Settings Persistence
+    
+    private func loadSettings() {
+        if let data = UserDefaults.standard.data(forKey: "AppSettings"),
+           let decoded = try? JSONDecoder().decode(AppSettings.self, from: data) {
+            self.settings = decoded
+        }
+    }
+    
+    private func saveSettings() {
+        if let encoded = try? JSONEncoder().encode(settings) {
+            UserDefaults.standard.set(encoded, forKey: "AppSettings")
         }
     }
 }

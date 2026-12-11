@@ -1,0 +1,4 @@
+Target dependency graph (2 targets)
+Target 'AllExcludingTests' in project 'Aggregate'
+➜ Explicit dependency on target 'ImageSigner-product' in project 'ImageSigner'
+Target 'ImageSigner-product' in project 'ImageSigner' (no dependencies)

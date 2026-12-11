@@ -12,23 +12,41 @@ struct SettingsView: View {
                     }
                 }
                 
-                Slider(value: Double($appState.settings.jpegQuality), in: 10...100, step: 10)
-                Text("Default JPEG Quality: \(appState.settings.jpegQuality)%")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                HStack {
+                    Text("Default JPEG Quality")
+                    Spacer()
+                    Slider(value: Binding(
+                        get: { Double(appState.settings.jpegQuality) },
+                        set: { appState.settings.jpegQuality = Int($0) }
+                    ), in: 10...100, step: 10)
+                        .frame(maxWidth: 150)
+                    Text("\(appState.settings.jpegQuality)%")
+                        .frame(width: 40)
+                }
             }
             
             Section("UI") {
                 HStack {
                     Text("Default Font Color")
                     Spacer()
-                    ColorPicker("", selection: $appState.settings.fontColor)
+                    let fontColor = Binding(
+                        get: { appState.settings.getFontColor().swiftUIColor },
+                        set: { appState.settings.setFontColor($0.nsColor) }
+                    )
+                    ColorPicker("", selection: fontColor)
                 }
                 
-                Slider(value: Double($appState.settings.textboxWidthPercent), in: 1...100, step: 1)
-                Text("Default Textbox Width: \(appState.settings.textboxWidthPercent)%")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                HStack {
+                    Text("Default Textbox Width")
+                    Spacer()
+                    Slider(value: Binding(
+                        get: { Double(appState.settings.textboxWidthPercent) },
+                        set: { appState.settings.textboxWidthPercent = Int($0) }
+                    ), in: 1...100, step: 1)
+                        .frame(maxWidth: 150)
+                    Text("\(appState.settings.textboxWidthPercent)%")
+                        .frame(width: 40)
+                }
             }
         }
         .padding()
