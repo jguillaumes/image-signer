@@ -23,6 +23,11 @@
     "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageWriter.bc",
     "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageWriter.o"
   },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Core/MetadataExtractor.swift" : {
+    "index-unit-output-path" : "/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/MetadataExtractor.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/MetadataExtractor.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/MetadataExtractor.o"
+  },
   "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/ImageSignerApp.swift" : {
     "index-unit-output-path" : "/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageSignerApp.o",
     "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageSignerApp.bc",

@@ -6,6 +6,7 @@ import AppKit
 actor ImageProcessor {
     private let imageLoader = ImageLoader()
     private let imageWriter = ImageWriter()
+    private let metadataExtractor = MetadataExtractor()
     
     /// Load an image and extract its metadata
     func loadImage(from url: URL) async throws -> (nsImage: NSImage, metadata: ImageMetadata) {
@@ -37,10 +38,6 @@ actor ImageProcessor {
         format: ImageFormat,
         nsImage: NSImage
     ) async throws -> ImageMetadata {
-        // TODO: Phase 3 - Extract format-specific metadata
-        // - EXIF from JPEG/PNG
-        // - FITS headers
-        // For now, return empty metadata
-        return ImageMetadata()
+        return try await metadataExtractor.extractMetadata(from: url, format: format, nsImage: nsImage)
     }
 }

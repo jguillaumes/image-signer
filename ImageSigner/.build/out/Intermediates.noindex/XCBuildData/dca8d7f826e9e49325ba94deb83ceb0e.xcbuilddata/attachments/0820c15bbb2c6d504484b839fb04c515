@@ -25,5 +25,15 @@
     "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSignerTests-p.build/Objects-normal/arm64/ImageFormatTests.o",
     "swift-dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSignerTests-p.build/Objects-normal/arm64/ImageFormatTests.swiftdeps",
     "swiftmodule" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSignerTests-p.build/Objects-normal/arm64/ImageFormatTests~partial.swiftmodule"
+  },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSignerTests/MetadataExtractorTests.swift" : {
+    "const-values" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSignerTests-p.build/Objects-normal/arm64/MetadataExtractorTests.swiftconstvalues",
+    "dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSignerTests-p.build/Objects-normal/arm64/MetadataExtractorTests.d",
+    "diagnostics" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSignerTests-p.build/Objects-normal/arm64/MetadataExtractorTests.dia",
+    "index-unit-output-path" : "/ImageSigner.build/Debug/ImageSignerTests-p.build/Objects-normal/arm64/MetadataExtractorTests.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSignerTests-p.build/Objects-normal/arm64/MetadataExtractorTests.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSignerTests-p.build/Objects-normal/arm64/MetadataExtractorTests.o",
+    "swift-dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSignerTests-p.build/Objects-normal/arm64/MetadataExtractorTests.swiftdeps",
+    "swiftmodule" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Debug/ImageSignerTests-p.build/Objects-normal/arm64/MetadataExtractorTests~partial.swiftmodule"
   }
 }

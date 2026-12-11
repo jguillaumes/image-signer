@@ -1,17 +1,13 @@
 #!/bin/bash
-# ImageSigner launcher script
+# ImageSigner launcher script - rebuilds and launches the app
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-APP_PATH="$SCRIPT_DIR/ImageSigner/build/ImageSigner.app"
+PROJECT_DIR="$SCRIPT_DIR/ImageSigner"
+APP_PATH="$PROJECT_DIR/build/ImageSigner.app"
 
-if [ ! -d "$APP_PATH" ]; then
-    echo "❌ Error: App bundle not found at $APP_PATH"
-    echo ""
-    echo "Build the app first:"
-    echo "  cd ImageSigner"
-    echo "  swift build -c release"
-    exit 1
-fi
+# Build the app first
+"$PROJECT_DIR/scripts/build-app.sh" || exit 1
 
+# Launch the app
 echo "🚀 Launching ImageSigner..."
 open "$APP_PATH"
