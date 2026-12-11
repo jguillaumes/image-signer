@@ -2,7 +2,16 @@
 
 Notable project changes are recorded here by release version.
 
-## 1.1.0-rc.3 - unreleased
+## 1.1.0-rc.4 - unreleased
+
+### Fixed
+
+- Crash on image load: `AppState` is now `@MainActor`-isolated, preventing
+  `@Published` mutations from firing on a cooperative thread pool thread and
+  triggering an AppKit menu-bar rebuild off the main thread (SIGABRT /
+  `NSCalendarDate initWithCoder`).
+
+## 1.1.0-rc.3 - 2026-12-11
 
 ### Added
 

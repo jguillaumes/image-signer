@@ -4,6 +4,7 @@ import AppKit
 
 /// Central app state management for the image-signer macOS application.
 /// Tracks the current image, metadata, settings, and processing state.
+@MainActor
 class AppState: ObservableObject {
     @Published var currentImageURL: URL?
     /// The loaded image with `transform` applied; this is what the preview is drawn on.
