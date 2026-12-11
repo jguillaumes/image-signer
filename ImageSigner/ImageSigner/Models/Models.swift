@@ -81,8 +81,8 @@ struct AppSettings: Codable {
     var fontColorHex: String = "#FFFFFF"
     var textboxWidthPercent: Int = 20
     var annotationCorner: AnnotationCorner = .bottomLeft
-    var lastSelectedDirectory: String?
-    var lastSelectedFileFilter: String?
+    var lastInputDirectory: String?
+    var lastOutputDirectory: String?
     
     enum CodingKeys: String, CodingKey {
         case outputFormat = "output-format"
@@ -90,8 +90,8 @@ struct AppSettings: Codable {
         case fontColorHex = "font-color"
         case textboxWidthPercent = "textbox-width-percent"
         case annotationCorner = "annotation-corner"
-        case lastSelectedDirectory = "initial-directory"
-        case lastSelectedFileFilter = "input-file-filter"
+        case lastInputDirectory = "initial-directory"
+        case lastOutputDirectory = "output-directory"
     }
     
     /// Convert NSColor to AppSettings (storing hex)

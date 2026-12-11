@@ -306,6 +306,8 @@ struct ContentView: View {
     
     private func handleFileSelection(result: Result<URL, Error>) {
         if case .success(let url) = result {
+            // Save the directory for next time
+            appState.settings.lastInputDirectory = url.deletingLastPathComponent().path
             appState.loadImage(from: url)
         }
     }
@@ -320,11 +322,29 @@ struct ContentView: View {
     private func exportImage() {
         let savePanel = NSSavePanel()
         savePanel.allowedContentTypes = [.image]
-        savePanel.nameFieldStringValue = "annotated.\(appState.settings.outputFormat.fileExtension)"
+        
+        // Set initial directory to last output location
+        if let lastOutputPath = appState.settings.lastOutputDirectory {
+            savePanel.directoryURL = URL(fileURLWithPath: lastOutputPath)
+        }
+        
+        // Generate default filename based on input
+        let ext = appState.settings.outputFormat.fileExtension
+        let defaultName: String
+        if let inputURL = appState.currentImageURL {
+            let inputName = inputURL.deletingPathExtension().lastPathComponent
+            defaultName = "\(inputName)_annotated.\(ext)"
+        } else {
+            defaultName = "annotated.\(ext)"
+        }
+        
+        savePanel.nameFieldStringValue = defaultName
         
         savePanel.begin { response in
             if response == .OK, let url = savePanel.url {
-                appState.annotateAndExport(to: url)
+                // Save the output directory for next time
+                self.appState.settings.lastOutputDirectory = url.deletingLastPathComponent().path
+                self.appState.annotateAndExport(to: url)
             }
         }
     }
