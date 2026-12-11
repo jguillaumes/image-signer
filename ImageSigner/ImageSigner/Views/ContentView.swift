@@ -2,45 +2,54 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject var appState: AppState
-    @State private var selectedImage: NSImage?
     @State private var showFileDialog = false
     
     var body: some View {
         NavigationSplitView {
             VStack(spacing: 16) {
-                VStack(spacing: 8) {
+                // Image preview
+                ZStack {
                     if let image = appState.currentImage {
                         Image(nsImage: image)
                             .resizable()
                             .scaledToFit()
-                            .frame(maxHeight: 300)
                             .border(Color.gray.opacity(0.3))
                     } else {
                         RoundedRectangle(cornerRadius: 8)
                             .fill(Color.gray.opacity(0.1))
                             .overlay(
-                                VStack {
+                                VStack(spacing: 12) {
                                     Image(systemName: "photo")
                                         .font(.system(size: 32))
+                                        .foregroundColor(.secondary)
                                     Text("No image selected")
                                         .foregroundColor(.secondary)
                                 }
                             )
-                            .frame(height: 300)
                     }
                 }
+                .frame(minHeight: 300)
                 
+                // File selection button
                 Button(action: { showFileDialog = true }) {
                     Label("Select Image", systemImage: "folder.badge.plus")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
                 
+                // Current file indicator
                 if let url = appState.currentImageURL {
-                    Text(url.lastPathComponent)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .lineLimit(1)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("File: \(url.lastPathComponent)")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .lineLimit(1)
+                        
+                        Text("Size: \(url.path)")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                            .lineLimit(1)
+                    }
                 }
                 
                 Spacer()
@@ -68,16 +77,24 @@ struct ContentView: View {
                         }
                         
                         if appState.settings.outputFormat == .jpeg {
-                            Slider(value: Double($appState.settings.jpegQuality), in: 10...100, step: 10)
-                            Text("JPEG Quality: \(appState.settings.jpegQuality)%")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
+                            HStack {
+                                Text("JPEG Quality")
+                                Spacer()
+                                Slider(value: Double($appState.settings.jpegQuality), in: 10...100, step: 10)
+                                    .frame(maxWidth: 150)
+                                Text("\(appState.settings.jpegQuality)%")
+                                    .frame(width: 40)
+                            }
                         }
                         
-                        Slider(value: Double($appState.settings.textboxWidthPercent), in: 1...100, step: 1)
-                        Text("Textbox Width: \(appState.settings.textboxWidthPercent)%")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
+                        HStack {
+                            Text("Textbox Width")
+                            Spacer()
+                            Slider(value: Double($appState.settings.textboxWidthPercent), in: 1...100, step: 1)
+                                .frame(maxWidth: 150)
+                            Text("\(appState.settings.textboxWidthPercent)%")
+                                .frame(width: 40)
+                        }
                     }
                     
                     Section("Appearance") {
@@ -89,23 +106,28 @@ struct ContentView: View {
                     }
                 }
                 
+                // Error banner
                 if let error = appState.errorMessage {
                     HStack(spacing: 8) {
                         Image(systemName: "exclamationmark.circle.fill")
                             .foregroundColor(.red)
                         Text(error)
                             .foregroundColor(.red)
+                        Spacer()
                     }
                     .padding()
                     .background(Color.red.opacity(0.1))
                     .cornerRadius(6)
                 }
                 
+                // Export controls
                 HStack(spacing: 12) {
-                    Button(action: { showFileDialog = true }) {
-                        Label("Choose Output", systemImage: "arrow.down.doc")
+                    Button(action: clearSelection) {
+                        Label("Clear", systemImage: "xmark.circle")
                     }
                     .buttonStyle(.bordered)
+                    
+                    Spacer()
                     
                     Button(action: exportImage) {
                         if appState.isProcessing {
@@ -122,13 +144,24 @@ struct ContentView: View {
             }
             .navigationTitle("Settings & Export")
         }
-        .fileImporter(isPresented: $showFileDialog, allowedContentTypes: [.image, .data], onCompletion: handleFileSelection)
+        .fileImporter(
+            isPresented: $showFileDialog,
+            allowedContentTypes: [.image, .data],
+            onCompletion: handleFileSelection
+        )
     }
     
     private func handleFileSelection(result: Result<URL, Error>) {
         if case .success(let url) = result {
             appState.loadImage(from: url)
         }
+    }
+    
+    private func clearSelection() {
+        appState.currentImageURL = nil
+        appState.currentImage = nil
+        appState.metadata = ImageMetadata()
+        appState.errorMessage = nil
     }
     
     private func exportImage() {
