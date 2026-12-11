@@ -404,27 +404,8 @@ struct ContentView: View {
         
         savePanel.begin { response in
             if response == .OK, let url = savePanel.url {
-                // Check if file exists
-                if FileManager.default.fileExists(atPath: url.path) {
-                    self.showOverwriteWarning(for: url)
-                } else {
-                    self.performExport(to: url)
-                }
+                self.performExport(to: url)
             }
-        }
-    }
-    
-    private func showOverwriteWarning(for url: URL) {
-        let alert = NSAlert()
-        alert.messageText = "File Already Exists"
-        alert.informativeText = "The file '\(url.lastPathComponent)' already exists. Do you want to overwrite it?"
-        alert.addButton(withTitle: "Overwrite")
-        alert.addButton(withTitle: "Cancel")
-        alert.alertStyle = .warning
-        
-        let response = alert.runModal()
-        if response == .alertFirstButtonReturn {
-            performExport(to: url)
         }
     }
     
