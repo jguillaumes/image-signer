@@ -119,7 +119,17 @@ struct ContentView: View {
                                 HStack {
                                     Text("Copyright:")
                                         .frame(width: 100, alignment: .leading)
-                                    TextField("", text: $appState.metadata.copyright)
+                                    TextField("", text: Binding(
+                                        get: { appState.metadata.copyright },
+                                        set: { newValue in
+                                            // Add © if not already present
+                                            if !newValue.isEmpty && !newValue.starts(with: "©") {
+                                                appState.metadata.copyright = "© \(newValue)"
+                                            } else {
+                                                appState.metadata.copyright = newValue
+                                            }
+                                        }
+                                    ))
                                         .textFieldStyle(.roundedBorder)
                                 }
                             }

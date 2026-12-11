@@ -151,8 +151,8 @@ actor AnnotationRenderer {
     
     /// Draw semi-transparent background box
     private func drawBoxBackground(_ rect: NSRect) {
-        // Semi-transparent black background
-        NSColor(red: 0, green: 0, blue: 0, alpha: 0.7).setFill()
+        // Transparent background (no fill, just border)
+        NSColor.clear.setFill()
         NSBezierPath(rect: rect).fill()
         
         // Light border
