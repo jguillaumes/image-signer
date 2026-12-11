@@ -150,7 +150,9 @@ actor MetadataExtractor {
                 }
             } else if record.starts(with: "OBSERVER") {
                 if let value = extractFITSValue(from: record) {
-                    metadata.observer = value
+                    if metadata.author.isEmpty {
+                        metadata.author = value
+                    }
                 }
             } else if record.starts(with: "EXPTIME") {
                 if let value = extractFITSValue(from: record) {
@@ -158,8 +160,8 @@ actor MetadataExtractor {
                 }
             } else if record.starts(with: "COMMENT") {
                 if let value = extractFITSValue(from: record) {
-                    if metadata.notes.isEmpty {
-                        metadata.notes = value
+                    if metadata.processing.isEmpty {
+                        metadata.processing = value
                     }
                 }
             }
