@@ -8,6 +8,11 @@
     "pch" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageSigner-primary-Bridging-header.pch",
     "swift-dependencies" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageSigner-primary.swiftdeps"
   },
+  "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Core/AnnotationRenderer.swift" : {
+    "index-unit-output-path" : "/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/AnnotationRenderer.o",
+    "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/AnnotationRenderer.bc",
+    "object" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/AnnotationRenderer.o"
+  },
   "/Users/jguillaumes/git/astro/image-signer/ImageSigner/ImageSigner/Core/ImageLoader.swift" : {
     "index-unit-output-path" : "/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageLoader.o",
     "llvm-bc" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner/.build/out/Intermediates.noindex/ImageSigner.build/Release/ImageSigner-p.build/Objects-normal/arm64/ImageLoader.bc",

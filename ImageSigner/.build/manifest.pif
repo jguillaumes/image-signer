@@ -5,11 +5,11 @@
       "name" : "ImageSigner",
       "path" : "/Users/jguillaumes/git/astro/image-signer/ImageSigner",
       "projects" : [
-        "0f6ab478e4f8da6549c699ea212932bbcb6c82df546bc471f19300cc448734c7",
+        "3636fdea95622fda949912c39ecfea0442464d2ff72920efbdac893b618244c7",
         "62a3652d78f8a497c129294fce692bcfcf0ed9fa852ee303cd1c4b4412148610"
       ]
     },
-    "signature" : "0c3e52b2d31a5ddec338564b5ab6c55b2c210d7732a3641fa0b25d15d8bbe542",
+    "signature" : "d9f972003bdc39544683d86716d94ff237b9ab5053d82587f770fc7d2b34348f",
     "type" : "workspace"
   },
   {
@@ -201,6 +201,14 @@
               {
                 "fileType" : "sourcecode.swift",
                 "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_2::REF_0",
+                "name" : "AnnotationRendererTests.swift",
+                "path" : "AnnotationRendererTests.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_2::REF_1",
                 "name" : "ImageFormatTests.swift",
                 "path" : "ImageFormatTests.swift",
                 "sourceTree" : "<group>",
@@ -208,7 +216,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_2::REF_1",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_2::REF_2",
                 "name" : "MetadataExtractorTests.swift",
                 "path" : "MetadataExtractorTests.swift",
                 "sourceTree" : "<group>",
@@ -226,6 +234,14 @@
               {
                 "fileType" : "sourcecode.swift",
                 "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_0",
+                "name" : "Core/AnnotationRenderer.swift",
+                "path" : "Core/AnnotationRenderer.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_1",
                 "name" : "Core/ImageLoader.swift",
                 "path" : "Core/ImageLoader.swift",
                 "sourceTree" : "<group>",
@@ -233,7 +249,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_1",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_2",
                 "name" : "Core/ImageProcessor.swift",
                 "path" : "Core/ImageProcessor.swift",
                 "sourceTree" : "<group>",
@@ -241,7 +257,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_2",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_3",
                 "name" : "Core/ImageWriter.swift",
                 "path" : "Core/ImageWriter.swift",
                 "sourceTree" : "<group>",
@@ -249,7 +265,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_3",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_4",
                 "name" : "Core/MetadataExtractor.swift",
                 "path" : "Core/MetadataExtractor.swift",
                 "sourceTree" : "<group>",
@@ -257,7 +273,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_4",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_5",
                 "name" : "ImageSignerApp.swift",
                 "path" : "ImageSignerApp.swift",
                 "sourceTree" : "<group>",
@@ -265,7 +281,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_5",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_6",
                 "name" : "Models/AppState.swift",
                 "path" : "Models/AppState.swift",
                 "sourceTree" : "<group>",
@@ -273,7 +289,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_6",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_7",
                 "name" : "Models/Models.swift",
                 "path" : "Models/Models.swift",
                 "sourceTree" : "<group>",
@@ -281,7 +297,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_7",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_8",
                 "name" : "Utils/ColorExtensions.swift",
                 "path" : "Utils/ColorExtensions.swift",
                 "sourceTree" : "<group>",
@@ -289,7 +305,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_8",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_9",
                 "name" : "Utils/ImageFormatDetector.swift",
                 "path" : "Utils/ImageFormatDetector.swift",
                 "sourceTree" : "<group>",
@@ -297,7 +313,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_9",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_10",
                 "name" : "Utils/NSImageExtensions.swift",
                 "path" : "Utils/NSImageExtensions.swift",
                 "sourceTree" : "<group>",
@@ -305,7 +321,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_10",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_11",
                 "name" : "Views/ContentView.swift",
                 "path" : "Views/ContentView.swift",
                 "sourceTree" : "<group>",
@@ -313,7 +329,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_11",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_12",
                 "name" : "Views/SettingsView.swift",
                 "path" : "Views/SettingsView.swift",
                 "sourceTree" : "<group>",
@@ -331,6 +347,14 @@
               {
                 "fileType" : "sourcecode.swift",
                 "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_0",
+                "name" : "Core/AnnotationRenderer.swift",
+                "path" : "Core/AnnotationRenderer.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_1",
                 "name" : "Core/ImageLoader.swift",
                 "path" : "Core/ImageLoader.swift",
                 "sourceTree" : "<group>",
@@ -338,7 +362,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_1",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_2",
                 "name" : "Core/ImageProcessor.swift",
                 "path" : "Core/ImageProcessor.swift",
                 "sourceTree" : "<group>",
@@ -346,7 +370,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_2",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_3",
                 "name" : "Core/ImageWriter.swift",
                 "path" : "Core/ImageWriter.swift",
                 "sourceTree" : "<group>",
@@ -354,7 +378,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_3",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_4",
                 "name" : "Core/MetadataExtractor.swift",
                 "path" : "Core/MetadataExtractor.swift",
                 "sourceTree" : "<group>",
@@ -362,7 +386,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_4",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_5",
                 "name" : "ImageSignerApp.swift",
                 "path" : "ImageSignerApp.swift",
                 "sourceTree" : "<group>",
@@ -370,7 +394,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_5",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_6",
                 "name" : "Models/AppState.swift",
                 "path" : "Models/AppState.swift",
                 "sourceTree" : "<group>",
@@ -378,7 +402,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_6",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_7",
                 "name" : "Models/Models.swift",
                 "path" : "Models/Models.swift",
                 "sourceTree" : "<group>",
@@ -386,7 +410,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_7",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_8",
                 "name" : "Utils/ColorExtensions.swift",
                 "path" : "Utils/ColorExtensions.swift",
                 "sourceTree" : "<group>",
@@ -394,7 +418,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_8",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_9",
                 "name" : "Utils/ImageFormatDetector.swift",
                 "path" : "Utils/ImageFormatDetector.swift",
                 "sourceTree" : "<group>",
@@ -402,7 +426,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_9",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_10",
                 "name" : "Utils/NSImageExtensions.swift",
                 "path" : "Utils/NSImageExtensions.swift",
                 "sourceTree" : "<group>",
@@ -410,7 +434,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_10",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_11",
                 "name" : "Views/ContentView.swift",
                 "path" : "Views/ContentView.swift",
                 "sourceTree" : "<group>",
@@ -418,7 +442,7 @@
               },
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_11",
+                "guid" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_12",
                 "name" : "Views/SettingsView.swift",
                 "path" : "Views/SettingsView.swift",
                 "sourceTree" : "<group>",
@@ -444,14 +468,14 @@
       "projectIsPackage" : "true",
       "projectName" : "ImageSigner",
       "targets" : [
-        "34b1c1b9924bc1b93e111360904228d53e516e484ea2b6f5ccaaa51ae57cd3ca",
+        "660f078ee07d3bd637524c325cd5d46a4021d6acf3100b79f96a670f0e5a4654",
         "4a045ad20ce12133a6b72cc013fc8f83c82b947ddee3ebed49210f6b931c3808",
-        "f9668ff1cc4197ebbd245c2117df575fcc35dcef62ab2dff74bda87f8696ba70",
-        "b24d4a51ecaa9515fc0221cdaccb92072b8dff25daf13eb60569e8f726edc9bb",
+        "fd4f262f106a3df3c60b0ce82a8446a58d6aaabd70d8614d91496a5d4dd61349",
+        "6684eaf29ff8b261c0cbe5fc1db22d4549c373c4480746e6f3cf7b388c6fcc21",
         "147054a5467f730f8fa86955e033e4e0b415b564f9c6d0547c883bd6e8695e2a"
       ]
     },
-    "signature" : "0f6ab478e4f8da6549c699ea212932bbcb6c82df546bc471f19300cc448734c7",
+    "signature" : "3636fdea95622fda949912c39ecfea0442464d2ff72920efbdac893b618244c7",
     "type" : "project"
   },
   {
@@ -643,6 +667,15 @@
 
               ],
               "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:imagesigner::MAINGROUP::REF_2::REF_2",
+              "guid" : "PACKAGE-PRODUCT:imagesigner_ImageSignerTests.ImageSignerTests::BUILDPHASE_0::2",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
             }
           ],
           "guid" : "PACKAGE-PRODUCT:imagesigner_ImageSignerTests.ImageSignerTests::BUILDPHASE_0",
@@ -692,7 +725,7 @@
       "productTypeIdentifier" : "com.apple.product-type.bundle.unit-test",
       "type" : "standard"
     },
-    "signature" : "34b1c1b9924bc1b93e111360904228d53e516e484ea2b6f5ccaaa51ae57cd3ca",
+    "signature" : "660f078ee07d3bd637524c325cd5d46a4021d6acf3100b79f96a670f0e5a4654",
     "type" : "target"
   },
   {
@@ -1022,6 +1055,15 @@
 
               ],
               "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:imagesigner::MAINGROUP::REF_3::REF_12",
+              "guid" : "PACKAGE-PRODUCT:imagesigner_ImageSigner.ImageSigner::BUILDPHASE_0::12",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
             }
           ],
           "guid" : "PACKAGE-PRODUCT:imagesigner_ImageSigner.ImageSigner::BUILDPHASE_0",
@@ -1047,7 +1089,7 @@
       "productTypeIdentifier" : "com.apple.product-type.tool",
       "type" : "standard"
     },
-    "signature" : "f9668ff1cc4197ebbd245c2117df575fcc35dcef62ab2dff74bda87f8696ba70",
+    "signature" : "fd4f262f106a3df3c60b0ce82a8446a58d6aaabd70d8614d91496a5d4dd61349",
     "type" : "target"
   },
   {
@@ -1290,6 +1332,15 @@
 
               ],
               "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:imagesigner::MAINGROUP::REF_4::REF_12",
+              "guid" : "PACKAGE-TARGET:ImageSigner-1414AB8D2CCECC56-testable::BUILDPHASE_0::12",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
             }
           ],
           "guid" : "PACKAGE-TARGET:ImageSigner-1414AB8D2CCECC56-testable::BUILDPHASE_0",
@@ -1315,7 +1366,7 @@
       "productTypeIdentifier" : "org.swift.product-type.common.object",
       "type" : "standard"
     },
-    "signature" : "b24d4a51ecaa9515fc0221cdaccb92072b8dff25daf13eb60569e8f726edc9bb",
+    "signature" : "6684eaf29ff8b261c0cbe5fc1db22d4549c373c4480746e6f3cf7b388c6fcc21",
     "type" : "target"
   },
   {

@@ -47,6 +47,12 @@ struct SettingsView: View {
                     Text("\(appState.settings.textboxWidthPercent)%")
                         .frame(width: 40)
                 }
+                
+                Picker("Textbox Corner", selection: $appState.settings.annotationCorner) {
+                    ForEach(AnnotationCorner.allCases, id: \.self) { corner in
+                        Text(corner.displayName).tag(corner)
+                    }
+                }
             }
         }
         .padding()

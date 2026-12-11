@@ -14,6 +14,26 @@ struct ImageMetadata: Codable, Equatable {
     var copyright: String = ""
 }
 
+enum AnnotationCorner: String, CaseIterable, Codable {
+    case topLeft = "top-left"
+    case topRight = "top-right"
+    case bottomLeft = "bottom-left"
+    case bottomRight = "bottom-right"
+    
+    var displayName: String {
+        switch self {
+        case .topLeft:
+            return "Top Left"
+        case .topRight:
+            return "Top Right"
+        case .bottomLeft:
+            return "Bottom Left"
+        case .bottomRight:
+            return "Bottom Right"
+        }
+    }
+}
+
 struct AnnotationConfig {
     let inputPath: String
     let outputPath: String
@@ -22,6 +42,7 @@ struct AnnotationConfig {
     let jpegQuality: Int
     let boxWidthPercent: Int
     let fontColor: NSColor
+    let corner: AnnotationCorner
 }
 
 enum ImageFormat: String, CaseIterable, Codable {
@@ -59,6 +80,7 @@ struct AppSettings: Codable {
     var jpegQuality: Int = 80
     var fontColorHex: String = "#FFFFFF"
     var textboxWidthPercent: Int = 20
+    var annotationCorner: AnnotationCorner = .bottomLeft
     var lastSelectedDirectory: String?
     var lastSelectedFileFilter: String?
     
@@ -67,6 +89,7 @@ struct AppSettings: Codable {
         case jpegQuality = "jpeg-quality"
         case fontColorHex = "font-color"
         case textboxWidthPercent = "textbox-width-percent"
+        case annotationCorner = "annotation-corner"
         case lastSelectedDirectory = "initial-directory"
         case lastSelectedFileFilter = "input-file-filter"
     }

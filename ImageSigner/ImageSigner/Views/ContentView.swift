@@ -33,9 +33,20 @@ struct ContentView: View {
             
             // Main content: split view
             HSplitView {
-                // LEFT: Image preview
+                // LEFT: Image preview with live annotation
                 VStack(spacing: 12) {
-                    if let image = appState.currentImage {
+                    if let preview = appState.annotatedPreview {
+                        Image(nsImage: preview)
+                            .resizable()
+                            .scaledToFit()
+                            .border(Color.gray.opacity(0.3))
+                            .overlay(alignment: .topTrailing) {
+                                Text("Live Preview")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                                    .padding(6)
+                            }
+                    } else if let image = appState.currentImage {
                         Image(nsImage: image)
                             .resizable()
                             .scaledToFit()
@@ -176,6 +187,18 @@ struct ContentView: View {
                                     .frame(maxWidth: 150)
                                     Text("\(appState.settings.textboxWidthPercent)%")
                                         .frame(width: 50, alignment: .trailing)
+                                }
+                                
+                                HStack {
+                                    Text("Corner:")
+                                        .frame(width: 70, alignment: .leading)
+                                    Picker("", selection: $appState.settings.annotationCorner) {
+                                        ForEach(AnnotationCorner.allCases, id: \.self) { corner in
+                                            Text(corner.displayName).tag(corner)
+                                        }
+                                    }
+                                    .frame(maxWidth: 150)
+                                    Spacer()
                                 }
                                 
                                 HStack {

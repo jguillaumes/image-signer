@@ -7,12 +7,18 @@ import AppKit
 class AppState: ObservableObject {
     @Published var currentImageURL: URL?
     @Published var currentImage: NSImage?
-    @Published var metadata: ImageMetadata = ImageMetadata()
+    @Published var annotatedPreview: NSImage?
+    @Published var metadata: ImageMetadata = ImageMetadata() {
+        didSet {
+            updateAnnotationPreview()
+        }
+    }
     @Published var isProcessing = false
     @Published var errorMessage: String?
     @Published var settings: AppSettings = AppSettings() {
         didSet {
             saveSettings()
+            updateAnnotationPreview()
         }
     }
     
@@ -33,11 +39,44 @@ class AppState: ObservableObject {
                     self.currentImage = result.nsImage
                     self.metadata = result.metadata
                     self.errorMessage = nil
+                    self.updateAnnotationPreview()
                 }
             } catch {
                 await MainActor.run {
                     self.errorMessage = "Failed to load image: \(error.localizedDescription)"
                 }
+            }
+        }
+    }
+    
+    // MARK: - Live Annotation Preview
+    
+    private func updateAnnotationPreview() {
+        guard let image = currentImage else {
+            annotatedPreview = nil
+            return
+        }
+        
+        Task {
+            let config = AnnotationConfig(
+                inputPath: currentImageURL?.path ?? "",
+                outputPath: "",
+                format: settings.outputFormat,
+                metadata: metadata,
+                jpegQuality: settings.jpegQuality,
+                boxWidthPercent: settings.textboxWidthPercent,
+                fontColor: settings.getFontColor(),
+                corner: settings.annotationCorner
+            )
+            
+            let previewed = await imageProcessor.renderAnnotationPreview(
+                on: image,
+                with: metadata,
+                config: config
+            )
+            
+            await MainActor.run {
+                self.annotatedPreview = previewed
             }
         }
     }
@@ -60,7 +99,8 @@ class AppState: ObservableObject {
                     metadata: metadata,
                     jpegQuality: settings.jpegQuality,
                     boxWidthPercent: settings.textboxWidthPercent,
-                    fontColor: settings.getFontColor()
+                    fontColor: settings.getFontColor(),
+                    corner: settings.annotationCorner
                 )
                 
                 try await imageProcessor.annotate(config: config)

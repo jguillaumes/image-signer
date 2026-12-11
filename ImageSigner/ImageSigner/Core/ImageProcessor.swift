@@ -7,6 +7,7 @@ actor ImageProcessor {
     private let imageLoader = ImageLoader()
     private let imageWriter = ImageWriter()
     private let metadataExtractor = MetadataExtractor()
+    private let annotationRenderer = AnnotationRenderer()
     
     /// Load an image and extract its metadata
     func loadImage(from url: URL) async throws -> (nsImage: NSImage, metadata: ImageMetadata) {
@@ -16,15 +17,34 @@ actor ImageProcessor {
         return (loaded.nsImage, metadata)
     }
     
+    /// Render live preview of annotation (for UI display)
+    func renderAnnotationPreview(
+        on nsImage: NSImage,
+        with metadata: ImageMetadata,
+        config: AnnotationConfig
+    ) async -> NSImage {
+        return await annotationRenderer.renderAnnotation(
+            on: nsImage,
+            with: metadata,
+            config: config
+        )
+    }
+    
     /// Annotate image with metadata and export to specified format
     func annotate(config: AnnotationConfig) async throws {
         // Load input image
         let loaded = try await imageLoader.loadImage(from: URL(fileURLWithPath: config.inputPath))
         
-        // TODO: Phase 4 - Render annotation overlay
-        // For now, just re-export without annotation
+        // Phase 4 - Render annotation overlay
+        let annotatedImage = await annotationRenderer.renderAnnotation(
+            on: loaded.nsImage,
+            with: config.metadata,
+            config: config
+        )
+        
+        // Export annotated image
         try await imageWriter.writeImage(
-            loaded.nsImage,
+            annotatedImage,
             to: URL(fileURLWithPath: config.outputPath),
             format: config.format,
             jpegQuality: config.jpegQuality
