@@ -4,13 +4,14 @@ import AppKit
 /// Data models for the image-signer application.
 
 struct ImageMetadata: Codable, Equatable {
+    var title: String = ""
     var dateTime: String = ""
-    var exposure: String = ""
-    var temperature: String = ""
+    var location: String = ""
     var instrument: String = ""
-    var observer: String = ""
-    var notes: String = ""
-    var processingText: String = ""
+    var exposure: String = ""
+    var processing: String = ""
+    var author: String = ""
+    var copyright: String = ""
 }
 
 struct AnnotationConfig {

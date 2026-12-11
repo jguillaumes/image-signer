@@ -69,27 +69,57 @@ struct ContentView: View {
                                 .font(.headline)
                             
                             VStack(alignment: .leading, spacing: 6) {
-                                TextField("Date & Time", text: $appState.metadata.dateTime)
-                                    .textFieldStyle(.roundedBorder)
-                                TextField("Exposure", text: $appState.metadata.exposure)
-                                    .textFieldStyle(.roundedBorder)
-                                TextField("Temperature", text: $appState.metadata.temperature)
-                                    .textFieldStyle(.roundedBorder)
-                                TextField("Instrument", text: $appState.metadata.instrument)
-                                    .textFieldStyle(.roundedBorder)
-                                TextField("Observer", text: $appState.metadata.observer)
-                                    .textFieldStyle(.roundedBorder)
-                                TextField("Notes", text: $appState.metadata.notes)
-                                    .textFieldStyle(.roundedBorder)
+                                HStack {
+                                    Text("Title:")
+                                        .frame(width: 100, alignment: .leading)
+                                    TextField("", text: $appState.metadata.title)
+                                        .textFieldStyle(.roundedBorder)
+                                }
+                                HStack {
+                                    Text("Date & Time:")
+                                        .frame(width: 100, alignment: .leading)
+                                    TextField("", text: $appState.metadata.dateTime)
+                                        .textFieldStyle(.roundedBorder)
+                                }
+                                HStack {
+                                    Text("Location:")
+                                        .frame(width: 100, alignment: .leading)
+                                    TextField("", text: $appState.metadata.location)
+                                        .textFieldStyle(.roundedBorder)
+                                }
+                                HStack {
+                                    Text("Instrument:")
+                                        .frame(width: 100, alignment: .leading)
+                                    TextField("", text: $appState.metadata.instrument)
+                                        .textFieldStyle(.roundedBorder)
+                                }
+                                HStack {
+                                    Text("Exposure:")
+                                        .frame(width: 100, alignment: .leading)
+                                    TextField("", text: $appState.metadata.exposure)
+                                        .textFieldStyle(.roundedBorder)
+                                }
+                                HStack {
+                                    Text("Author:")
+                                        .frame(width: 100, alignment: .leading)
+                                    TextField("", text: $appState.metadata.author)
+                                        .textFieldStyle(.roundedBorder)
+                                }
+                                HStack {
+                                    Text("Copyright:")
+                                        .frame(width: 100, alignment: .leading)
+                                    TextField("", text: $appState.metadata.copyright)
+                                        .textFieldStyle(.roundedBorder)
+                                }
                             }
                         }
                         
                         // Processing text (multi-line)
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Processing Text")
+                            Text("Processing")
                                 .font(.headline)
                             
-                            TextEditor(text: $appState.metadata.processingText)
+                            TextEditor(text: $appState.metadata.processing)
                                 .border(Color.gray.opacity(0.3))
                                 .cornerRadius(6)
                                 .frame(minHeight: 100)
