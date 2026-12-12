@@ -41,9 +41,9 @@ DIST="$ROOT/dist"
 ARCHIVE="$DIST/ImageSigner-${VERSION}-linux-amd64.tar.gz"
 
 mkdir -p "$STAGING" "$DIST"
-go build -buildvcs=false -o "$STAGING/image-signer" ./cmd/image-signer
+(cd "$ROOT/go" && go build -buildvcs=false -o "$STAGING/image-signer" ./cmd/image-signer)
 cp "$ROOT/LICENSE" "$STAGING/LICENSE"
-cp "$ROOT/packaging/linux/README.txt" "$STAGING/README.txt"
+cp "$ROOT/go/packaging/linux/README.txt" "$STAGING/README.txt"
 tar -C "$BUILD_ROOT" -czf "$ARCHIVE" image-signer-linux-amd64
 
 printf 'Created Linux amd64 package: %s\n' "$ARCHIVE"

@@ -1,6 +1,7 @@
 # Go build and test outputs
 /build/
 /dist/
+/data/
 *.exe
 *.test
 *.out
@@ -12,3 +13,6 @@ coverage*
 
 # Local editor settings
 .idea/
+# Go binary and vendored modules (CI generates go/vendor)
+/go/image-signer
+/go/vendor/

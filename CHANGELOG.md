@@ -2,6 +2,46 @@
 
 Notable project changes are recorded here by release version.
 
+## 1.1.0 - 2026-12-12
+
+### Added
+
+- Title line is now rendered in **bold** in the annotation textbox
+  (Swift edition). `AnnotationRenderer` introduces `AnnotationLine` to carry a
+  per-line bold flag through the wrap and draw pipeline; word-wrap measurements
+  use the bold font for bold lines so widths remain accurate.
+
+### Fixed
+
+- Crash on image load: `AppState` is now `@MainActor`-isolated, preventing
+  `@Published` mutations from firing on a cooperative thread pool thread and
+  triggering an AppKit menu-bar rebuild off the main thread (SIGABRT /
+  `NSCalendarDate initWithCoder`).
+
+## 1.1.0-rc.3 - 2026-12-11
+
+### Added
+
+- Native macOS SwiftUI app in `swift/` with live preview, FITS/TIFF/JPEG/PNG
+  input, JPEG/PNG/TIFF export, selectable textbox corner, font, size and colour,
+  persisted settings and metadata, and flip/rotate buttons for the image.
+
+### Changed
+
+- The macOS DMG is now built from the native Swift app and bundles CFITSIO; the
+  Go/Qt edition remains the source of the Linux Flatpak and tarball.
+- The repository is split into `go/` and `swift/`, each with its own README and
+  maintainer guide, plus a master README at the root.
+
+## 1.1.0-rc.2 - 2026-12-08
+
+### Fixed
+
+- Prevent GUI crashes from explicitly deleted `QDateTime` and `QUrl` wrappers
+  whose MIQT finalizers remained installed.
+- Preserve raw bytes for TIFF/EXIF `UNDEFINED` tags when carrying metadata to
+  output files; EXIF copy errors remain non-fatal and are logged.
+
 ## 1.0.0 - 2026-12-07
 
 ### Added
