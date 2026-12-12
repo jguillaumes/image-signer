@@ -2,7 +2,14 @@
 
 Notable project changes are recorded here by release version.
 
-## 1.1.0-rc.4 - unreleased
+## 1.1.0 - 2026-12-12
+
+### Added
+
+- Title line is now rendered in **bold** in the annotation textbox
+  (Swift edition). `AnnotationRenderer` introduces `AnnotationLine` to carry a
+  per-line bold flag through the wrap and draw pipeline; word-wrap measurements
+  use the bold font for bold lines so widths remain accurate.
 
 ### Fixed
 

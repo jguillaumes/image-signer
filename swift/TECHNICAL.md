@@ -80,6 +80,14 @@ corner, wrapped to `textboxWidthPercent` of the image width. Line height is
 that name maps to `NSFont.systemFont`. The `©` prefix is added by the
 Copyright text field binding in `ContentView`, not by the renderer.
 
+Lines are modelled internally as `AnnotationLine { text: String; isBold: Bool }`.
+`formatMetadataLines` tags the title line with `isBold: true` and all other
+lines with `false`. The flag is propagated through word-wrap so continuation
+lines of a long title stay bold. `drawTextLines` selects between `makeFont` and
+`makeBoldFont` per line; `makeBoldFont` appends `-Bold` to the PostScript font
+name and falls back to the regular weight or the system bold font if the named
+bold face is unavailable.
+
 ### Image transform
 
 `ImageTransform` is a flip/rotation group stored as *mirror (optional), then
