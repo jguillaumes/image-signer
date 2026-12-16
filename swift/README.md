@@ -117,7 +117,8 @@ refused with an explanation, as in the Go edition.
 Everything below is saved when you change it and restored the next time you
 start the app: export format and quality, textbox width and corner, text
 colour, font and size, all the metadata fields (including Processing), and the
-last output folder. The save dialog opens in that folder. The transform
+last output folder. The save dialog opens in that folder; if no output has
+been exported yet it opens in the directory of the loaded input file. The transform
 buttons are deliberately *not* remembered, because a rotation that suits one
 photo is usually wrong for the next.
 

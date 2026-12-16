@@ -385,9 +385,11 @@ struct ContentView: View {
         let savePanel = NSSavePanel()
         savePanel.allowedContentTypes = [.image]
         
-        // Set initial directory to last output location
+        // Set initial directory: last output location, or input file directory as fallback
         if let lastOutputPath = appState.settings.lastOutputDirectory {
             savePanel.directoryURL = URL(fileURLWithPath: lastOutputPath)
+        } else if let inputURL = appState.currentImageURL {
+            savePanel.directoryURL = inputURL.deletingLastPathComponent()
         }
         
         // Generate default filename based on input
