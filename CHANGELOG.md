@@ -2,6 +2,13 @@
 
 Notable project changes are recorded here by release version.
 
+## 1.1.1 - 2026-12-16
+
+### Changed
+
+- The export save dialog now opens in the directory of the loaded input file
+  when no previous output directory has been saved yet (Swift edition).
+
 ## 1.1.0 - 2026-12-12
 
 ### Added
