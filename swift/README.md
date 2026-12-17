@@ -23,7 +23,7 @@ the [repository README](../README.md) compares both.
 | **Transform buttons** | Flip horizontally, flip vertically, rotate left, rotate right. |
 | **Metadata** | Title, Date & Time, Location, Instrument, Exposure, Author, Copyright, plus a free-form **Processing** box. Empty fields are left out of the textbox. |
 | **Export Settings** | Format, JPEG quality, textbox width, corner, text colour and font. |
-| **Export** | Asks where to save, then writes the annotated copy. |
+| **Export** | A **"Use input folder as output folder"** checkbox (when ticked the save dialog always opens in the input file's directory) and the **Export** button that writes the annotated copy. |
 
 ## Installing
 
@@ -61,7 +61,9 @@ To build it yourself, see [TECHNICAL.md](./TECHNICAL.md).
      (8–32 pt).
 6. Click **Export**. The suggested name is the original name plus
    `_annotated` and the right extension, for example
-   `MonkeyHead_annotated.png`.
+   `MonkeyHead_annotated.png`. Tick **"Use input folder as output folder"**
+   if you always want the save dialog to open in the same folder as the
+   loaded image, regardless of where you last exported to.
 
 The textbox background is fully transparent, so only the text is drawn over
 the image. The Copyright field is prefixed with `©` automatically unless it
@@ -116,11 +118,13 @@ refused with an explanation, as in the Go edition.
 
 Everything below is saved when you change it and restored the next time you
 start the app: export format and quality, textbox width and corner, text
-colour, font and size, all the metadata fields (including Processing), and the
-last output folder. The save dialog opens in that folder; if no output has
-been exported yet it opens in the directory of the loaded input file. The transform
-buttons are deliberately *not* remembered, because a rotation that suits one
-photo is usually wrong for the next.
+colour, font and size, all the metadata fields (including Processing), the
+last output folder, and the state of the **"Use input folder as output
+folder"** checkbox. When that checkbox is ticked the save dialog always opens
+in the input file's directory; when it is unticked the dialog opens in the
+last output folder (or the input file's directory if no output has been
+exported yet). The transform buttons are deliberately *not* remembered,
+because a rotation that suits one photo is usually wrong for the next.
 
 The same defaults can be edited from **Image Signer → Settings** (⌘,).
 
