@@ -299,6 +299,8 @@ struct ContentView: View {
             // Bottom toolbar with export button
             HStack(spacing: 12) {
                 Spacer()
+                Toggle("Use input folder as output folder", isOn: $appState.settings.useInputDirAsOutputDir)
+                    .toggleStyle(.checkbox)
                 Button(action: exportImage) {
                     if appState.isProcessing {
                         HStack(spacing: 8) {
@@ -385,8 +387,10 @@ struct ContentView: View {
         let savePanel = NSSavePanel()
         savePanel.allowedContentTypes = [.image]
         
-        // Set initial directory: last output location, or input file directory as fallback
-        if let lastOutputPath = appState.settings.lastOutputDirectory {
+        // Set initial directory: forced to input dir, last output location, or input dir as fallback
+        if appState.settings.useInputDirAsOutputDir, let inputURL = appState.currentImageURL {
+            savePanel.directoryURL = inputURL.deletingLastPathComponent()
+        } else if let lastOutputPath = appState.settings.lastOutputDirectory {
             savePanel.directoryURL = URL(fileURLWithPath: lastOutputPath)
         } else if let inputURL = appState.currentImageURL {
             savePanel.directoryURL = inputURL.deletingLastPathComponent()
