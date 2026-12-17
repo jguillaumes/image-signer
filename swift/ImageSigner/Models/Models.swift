@@ -104,7 +104,8 @@ struct AppSettings: Codable {
     var lastInputDirectory: String?
     var lastOutputDirectory: String?
     var savedMetadata: ImageMetadata = ImageMetadata()
-    
+    var useInputDirAsOutputDir: Bool = false
+
     enum CodingKeys: String, CodingKey {
         case outputFormat = "output-format"
         case jpegQuality = "jpeg-quality"
@@ -116,6 +117,7 @@ struct AppSettings: Codable {
         case lastInputDirectory = "initial-directory"
         case lastOutputDirectory = "output-directory"
         case savedMetadata = "saved-metadata"
+        case useInputDirAsOutputDir = "use-input-dir-as-output-dir"
     }
     
     /// Convert NSColor to AppSettings (storing hex)

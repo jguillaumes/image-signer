@@ -138,16 +138,17 @@ its tests.
 ### Settings and persistence
 
 `AppSettings` is `Codable` and stored as JSON in `UserDefaults` under the key
-`AppSettings`, including the last metadata (`savedMetadata`) and the input and
-output directories. `AppState` saves it from `didSet` and restores it in
-`init`. `CodingKeys` use the same kebab-case names as the Go GUI's settings
-where an equivalent exists (`output-format`, `jpeg-quality`, `font-color`,
-`textbox-width-percent`, `initial-directory`).
+`AppSettings`, including the last metadata (`savedMetadata`), the input and
+output directories, and the `useInputDirAsOutputDir` flag
+(`"use-input-dir-as-output-dir"`). `AppState` saves it from `didSet` and
+restores it in `init`. `CodingKeys` use the same kebab-case names as the Go
+GUI's settings where an equivalent exists (`output-format`, `jpeg-quality`,
+`font-color`, `textbox-width-percent`, `initial-directory`).
 
-AppSettings uses the compiler-synthesised `Decodable`, so adding a non-optional
-property makes every previously saved value fail to decode and silently resets
-the user's settings. When you add a property, write a custom `init(from:)`
-that uses `decodeIfPresent` with defaults.
+`AppSettings` uses the compiler-synthesised `Decodable`, so adding a
+non-optional property makes every previously saved value fail to decode and
+silently resets the user's settings. When you add a property, write a custom
+`init(from:)` that uses `decodeIfPresent` with defaults.
 
 SwiftUI's `fileImporter` cannot be given an initial directory, so the input
 directory is stored but cannot be used to open the picker there; the save

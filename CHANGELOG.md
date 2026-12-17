@@ -2,6 +2,16 @@
 
 Notable project changes are recorded here by release version.
 
+## 1.2.0 - 2026-12-17
+
+### Added
+
+- **"Use input folder as output folder" checkbox** in the bottom toolbar of the
+  Swift macOS app, next to the Export button. When checked, the save dialog
+  always opens in the directory of the loaded input file, overriding any
+  previously saved output directory. The checkbox state is persisted with the
+  rest of the settings.
+
 ## 1.1.1 - 2026-12-16
 
 ### Changed
